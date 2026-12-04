@@ -29,10 +29,24 @@ def expect(condition: bool, message: str) -> None:
         FAILURES.append(message)
 
 
-def render(dest: Path, **answers) -> None:
+def tagged_source(tmp: Path, version: str) -> Path:
+    """Clone the committed state of this repo and tag it as the release under test.
+
+    Projects record the template version they were made from (`_commit`). Rendering from a
+    tagged clone makes that `v<VERSION>`, as it is for a real release, whether or not this
+    checkout has tags. Uncommitted changes are not tested: commit first.
+    """
+    src = tmp / "source"
+    subprocess.run(["git", "clone", "--quiet", str(ROOT), str(src)], check=True)
+    subprocess.run(["git", "-C", str(src), "tag", "--force", f"v{version}"], check=True,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return src
+
+
+def render(src: Path, version: str, dest: Path, **answers) -> None:
     data = [f"--data={k}={json.dumps(v) if isinstance(v, list) else v}" for k, v in answers.items()]
-    subprocess.run(["copier", "copy", "--trust", "--defaults", "--quiet", "--vcs-ref=HEAD", *data, str(ROOT), str(dest)],
-                   check=True)
+    subprocess.run(["copier", "copy", "--trust", "--defaults", "--quiet", f"--vcs-ref=v{version}", *data,
+                    str(src), str(dest)], check=True)
 
 
 def main() -> int:
@@ -67,10 +81,14 @@ def main() -> int:
     }
     today = dt.date(2026, 12, 4)
     with tempfile.TemporaryDirectory() as tmp:
+        dirty = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain"], capture_output=True, text=True).stdout
+        if dirty.strip():
+            print("  note uncommitted changes are not tested; commit first")
+        src = tagged_source(Path(tmp), version)
         for name, answers in cases.items():
             print(f"render {name}")
             dest = Path(tmp) / name
-            render(dest, **answers)
+            render(src, version, dest, **answers)
             result = standards_check.run(dest, today)
             expect(result["errors"] == 0, f"check passes: {[f['message'] for f in result['findings'] if f['level'] == 'error']}")
             rules = sorted(p.name for p in (dest / ".standards/rules").iterdir())
