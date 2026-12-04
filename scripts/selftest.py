@@ -29,23 +29,34 @@ def expect(condition: bool, message: str) -> None:
         FAILURES.append(message)
 
 
-def tagged_source(tmp: Path, version: str) -> Path:
-    """Clone the committed state of this repo and tag it as the release under test.
+GIT_ID = ["-c", "user.name=selftest", "-c", "user.email=selftest@invalid", "-c", "commit.gpgsign=false"]
 
-    Projects record the template version they were made from (`_commit`). Rendering from a
-    tagged clone makes that `v<VERSION>`, as it is for a real release, whether or not this
-    checkout has tags. Uncommitted changes are not tested: commit first.
+
+def source_clone(tmp: Path, name: str, tag: str | None = None, commits_after_tag: int = 0) -> Path:
+    """Clone this repo, with its uncommitted changes, as a template source.
+
+    Projects record the template version they were made from (`_commit`, from `git describe`).
+    With `tag`, the clone is tagged as that release, as it is for a real release, whether or not
+    this checkout has tags; `commits_after_tag` then adds empty commits so `_commit` reads
+    `<tag>-N-g<sha>`. Without `tag`, `_commit` is a bare commit id.
     """
-    src = tmp / "source"
-    subprocess.run(["git", "clone", "--quiet", str(ROOT), str(src)], check=True)
-    subprocess.run(["git", "-C", str(src), "tag", "--force", f"v{version}"], check=True,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    src = tmp / name
+    subprocess.run(["git", "clone", "--quiet", "--no-tags", str(ROOT), str(src)], check=True)
+    git = ["git", *GIT_ID, "-C", str(src)]
+    diff = subprocess.run(["git", "-C", str(ROOT), "diff", "HEAD", "--binary"], capture_output=True, check=True).stdout
+    if diff:
+        subprocess.run([*git, "apply", "--whitespace=nowarn"], input=diff, check=True)
+        subprocess.run([*git, "commit", "--quiet", "-am", "selftest: uncommitted changes"], check=True)
+    if tag:
+        subprocess.run([*git, "tag", "--force", tag], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for i in range(commits_after_tag):
+            subprocess.run([*git, "commit", "--quiet", "--allow-empty", "-m", f"after tag {i}"], check=True)
     return src
 
 
-def render(src: Path, version: str, dest: Path, **answers) -> None:
+def render(src: Path, ref: str, dest: Path, **answers) -> None:
     data = [f"--data={k}={json.dumps(v) if isinstance(v, list) else v}" for k, v in answers.items()]
-    subprocess.run(["copier", "copy", "--trust", "--defaults", "--quiet", f"--vcs-ref=v{version}", *data,
+    subprocess.run(["copier", "copy", "--trust", "--defaults", "--quiet", f"--vcs-ref={ref}", *data,
                     str(src), str(dest)], check=True)
 
 
@@ -81,14 +92,15 @@ def main() -> int:
     }
     today = dt.date(2026, 12, 4)
     with tempfile.TemporaryDirectory() as tmp:
-        dirty = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain"], capture_output=True, text=True).stdout
-        if dirty.strip():
-            print("  note uncommitted changes are not tested; commit first")
-        src = tagged_source(Path(tmp), version)
+        untracked = subprocess.run(["git", "-C", str(ROOT), "ls-files", "--others", "--exclude-standard"],
+                                   capture_output=True, text=True).stdout
+        if untracked.strip():
+            print("  note untracked files are not tested; `git add -N` them first")
+        src = source_clone(Path(tmp), "source", tag=f"v{version}")
         for name, answers in cases.items():
             print(f"render {name}")
             dest = Path(tmp) / name
-            render(src, version, dest, **answers)
+            render(src, f"v{version}", dest, **answers)
             result = standards_check.run(dest, today)
             expect(result["errors"] == 0, f"check passes: {[f['message'] for f in result['findings'] if f['level'] == 'error']}")
             rules = sorted(p.name for p in (dest / ".standards/rules").iterdir())
@@ -102,6 +114,23 @@ def main() -> int:
             imports = sorted(l[1:] for l in index.splitlines() if l.startswith("@"))
             expect(imports == [r for r in rules if r != "README.md"], f"index imports every rule file: {imports}")
             expect(f"propose_via: {expected_via}" in manifest, f"propose_via {expected_via}")
+
+        print("CI pin")
+        workflow = ".github/workflows/standards.yml"
+        action = "tehdarthvid/suna-standards/.github/actions/standards-check@"
+        pinned = (Path(tmp) / "public-personal" / workflow).read_text()
+        expect(f"{action}v{version}\n" in pinned, f"release tag pins to standards-check@v{version}")
+        sources = {
+            "untagged commit": source_clone(Path(tmp), "source-untagged"),
+            "commit after a tag": source_clone(Path(tmp), "source-after-tag", tag=f"v{version}", commits_after_tag=1),
+        }
+        for label, other in sources.items():
+            dest = Path(tmp) / f"pin-{other.name}"
+            render(other, "HEAD", dest, **cases["public-personal"])
+            commit = (dest / ".copier-answers.yml").read_text()
+            pin = (dest / workflow).read_text()
+            expect(f"{action}main\n" in pin,
+                   f"{label} pins to standards-check@main ({[l for l in commit.splitlines() if '_commit' in l]})")
 
         print("negative cases")
         dest = Path(tmp) / "public-personal"

@@ -12,3 +12,8 @@ All notable changes are listed here. Versions follow semver as defined in `READM
 - `scripts/standards_check.py`: manifest, local edits to shared rules, rules loader import, version drift, waivers, assessment review dates.
 - `standards-check` composite action.
 - Claude Code marketplace `suna` with plugin `standards`, skills `onboard`, `align`, `propose-standard`.
+
+### Fixed
+- CI caller: a project rendered from an untagged commit (or `vX.Y.Z-N-g<sha>`) pinned the check to an invalid ref such as `@ved47353`. A release tag `vX.Y.Z` now pins to itself; anything else pins to `@main`. No default version.
+- `/standards:onboard`: does not write `.claude/settings.json` when onboarding from a ref that is not a release tag (canary runs use `--plugin-dir`).
+- `selftest.py`: tests uncommitted changes to tracked files, and checks the CI pin for a release tag, an untagged commit and a commit after a tag.

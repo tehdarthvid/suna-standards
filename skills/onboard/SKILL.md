@@ -26,7 +26,7 @@ The standards repo is `tehdarthvid/suna-standards`. This plugin's files are at `
 5. **Wire up loading.** Copier writes `CLAUDE.md` (and `CONTRIBUTING.md`) only if they do not exist yet. For an AI-assisted project that already has a `CLAUDE.md`, `.claude/CLAUDE.md` or `AGENTS.md`, add the line `@.standards/rules/README.md` on its own line near the top of the file Claude reads (not inside backticks). For an existing `CONTRIBUTING.md`, add a sentence pointing to `.standards/rules/README.md`.
 6. **Reconcile existing instructions.** If the project's `CLAUDE.md` or `AGENTS.md` repeats a rule now in `.standards/rules/`, list the duplicates and offer to remove them from the project file. Never move project-specific rules into the shared folder.
 7. **Run the check**: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/standards_check.py" .` (install PyYAML if needed). Fix what it reports, or record waivers with the user.
-8. **Plugin settings.** Only for AI-assisted projects. Add to `.claude/settings.json` (merge, do not overwrite):
+8. **Plugin settings.** Only for AI-assisted projects, and only when step 4 used a release tag (`vX.Y.Z`). If it used any other ref (a branch, a commit, `vX.Y.Z-N-g<sha>`), skip this step and do not write `.claude/settings.json`: that is a canary run with `--plugin-dir`, and `stable` may not exist yet. Otherwise add to `.claude/settings.json` (merge, do not overwrite):
    ```json
    {
      "extraKnownMarketplaces": {
