@@ -1,0 +1,14 @@
+{
+  "name": "suna",
+  "owner": {
+    "name": "tehdarthvid"
+  },
+  "description": "Skills for the shared cross-project standards. Register with ref \"stable\".",
+  "plugins": [
+    {
+      "name": "standards",
+      "source": "./",
+      "description": "Onboard a project, check alignment, and propose a change to the shared standards."
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories: ["/", "/.github/actions/standards-check"]
+    schedule:
+      interval: weekly
+  - package-ecosystem: pip
+    directory: /scripts
+    schedule:
+      interval: monthly

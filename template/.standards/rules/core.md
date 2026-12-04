@@ -1,0 +1,28 @@
+# Shared standards: core
+
+These rules come from the shared `suna-standards` repo and are written here by Copier. Do not edit `.standards/rules/`: propose a change upstream (in Claude Code: `/standards:propose-standard`), or record a waiver in `.standards/waivers.yaml`.
+
+<!-- Migration (rollout step 6): move the owner's shared CLAUDE.md rules here, one section per rule, each with an id comment. Keep this file short; it loads into every session. -->
+
+## Secrets
+
+<!-- id: core.no-secrets -->
+- Never commit secrets, tokens, keys or credentials, including in examples and tests. Reference them by name (environment variable, secret store entry) instead.
+
+## Shared files
+
+<!-- id: core.no-local-edits -->
+- Files under `.standards/rules/` and `.copier-answers.yml` are generated, and so is the CI caller `.github/workflows/standards.yml`. Do not edit them. When a shared rule seems wrong for this project, say so and suggest proposing a change upstream or recording a waiver.
+
+<!-- id: core.propose-upstream -->
+- When a learning in this project would help other projects, propose it upstream (in Claude Code: `/standards:propose-standard`). Do not copy it into other repos directly.
+
+## Sensitive records
+
+<!-- id: core.sensitive-records -->
+- Results of security-posture reviews (cryptography inventory, credential setup, exposure) are never written into this repo, even if it is private. They go to the private `suna-bboard` repo.
+
+## Changes
+
+<!-- id: core.pr-only -->
+- Every change goes through a pull request (or, in a local-only repo, a reviewed branch). Do not push to the default branch.

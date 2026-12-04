@@ -1,0 +1,39 @@
+---
+name: propose-standard
+description: Draft a change to the shared standards from a learning in the current project, and route it to the public standards repo or the private suna-bboard inbox. Use only when the user asks to propose or promote a standard.
+disable-model-invocation: true
+argument-hint: "<what to change>"
+---
+
+# Propose a change to the shared standards
+
+You are in the project where the learning came up. Use its context to make the change concrete, then strip that context before it leaves.
+
+## 1. Draft
+
+Write, with the user:
+
+- **Change**: the rule text (or script/check change), in the style of `${CLAUDE_PLUGIN_ROOT}/template/.standards/rules/`. One rule per bullet, each with a new id comment `<!-- id: <tier>.<short-name> -->`. Check existing ids there so the id is new and the rule does not duplicate one.
+- **Tier**: core (every repo; must earn its place, it loads in every session), stack (`web`, `self-hosted-infra`, or a new one), or optional.
+- **Why**: the problem it prevents, in general terms.
+- **Enforcement**: guidance only, or also a check in `scripts/`.
+- **ADR stub** if it is more than wording: copy `${CLAUDE_PLUGIN_ROOT}/adr/0000-template.md`, status Proposed.
+- **Semver impact**: major, minor or patch (see the standards README, "Releasing").
+
+## 2. Scrub
+
+Remove everything specific to this project: names, paths, hostnames, client or customer details, code excerpts, incident details. Replace them with a generic example. Show the user the scrubbed text and the list of what was removed.
+
+## 3. Route
+
+Read `propose_via` in `.standards/manifest.yaml`:
+
+- **`standards`** (public, personal projects): open a PR on `tehdarthvid/suna-standards` on a branch `proposal/<id>`, with the rule change, the CHANGELOG line under "Unreleased", and the ADR stub. The PR body states tier, why and semver impact.
+- **`suna-bboard`** (private and client projects): do **not** open anything on the public repo. Write the scrubbed draft as `proposals/inbox/<YYYY-MM-DD>-<id>.md` in the private `suna-bboard` repo if this session can reach it; otherwise print it for the user to paste there. The bboard session reviews it and sends it upstream.
+
+If `propose_via` is missing, treat it as `suna-bboard`.
+
+## 4. Do not
+
+- Edit `.standards/rules/` in this project. The change arrives here through the next `copier update`, like everywhere else.
+- Merge anything.

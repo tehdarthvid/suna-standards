@@ -1,0 +1,52 @@
+---
+name: onboard
+description: Onboard the current project onto the shared standards (Copier template, manifest, CI check, registry entry). Use only when the user asks to onboard or set up the shared standards.
+disable-model-invocation: true
+argument-hint: "[release tag, e.g. v0.1.0]"
+---
+
+# Onboard this project onto the shared standards
+
+The standards repo is `tehdarthvid/suna-standards`. This plugin's files are at `${CLAUDE_PLUGIN_ROOT}`.
+
+## Steps
+
+1. **Check the starting point.** Confirm the working directory is a git repo with a clean tree. If `.copier-answers.yml` already exists, stop: the project is onboarded; offer `/standards:align` instead.
+2. **Decide the answers with the user**, briefly, using what the repo shows:
+   - `project_name`: short name. For client work, use the alias from the bboard registry, never the client's name.
+   - `visibility`: public, private or local-only (check `git remote -v` and, for GitHub, whether the repo is public).
+   - `confidentiality`: personal or client.
+   - `stacks`: `web`, `self-hosted-infra`, or none.
+   - `optional_rules`: e.g. `conventional-commits`.
+   - `ai_assisted`: true if the project is worked on with Claude Code or another agent.
+3. **Check Copier**: `copier --version` (needs 9.4+). If missing: `pipx install copier` or `uv tool install copier`.
+4. **Copy the template** on a new branch `standards/onboard`:
+   `copier copy --trust --vcs-ref <tag> gh:tehdarthvid/suna-standards .` with the answers as `--data` flags. Use the tag given in $ARGUMENTS, otherwise the latest release tag (`git ls-remote --tags https://github.com/tehdarthvid/suna-standards`).
+   `--trust` is needed because the template uses Jinja in file names; it runs no tasks.
+5. **Wire up loading.** Copier writes `CLAUDE.md` (and `CONTRIBUTING.md`) only if they do not exist yet. For an AI-assisted project that already has a `CLAUDE.md`, `.claude/CLAUDE.md` or `AGENTS.md`, add the line `@.standards/rules/README.md` on its own line near the top of the file Claude reads (not inside backticks). For an existing `CONTRIBUTING.md`, add a sentence pointing to `.standards/rules/README.md`.
+6. **Reconcile existing instructions.** If the project's `CLAUDE.md` or `AGENTS.md` repeats a rule now in `.standards/rules/`, list the duplicates and offer to remove them from the project file. Never move project-specific rules into the shared folder.
+7. **Run the check**: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/standards_check.py" .` (install PyYAML if needed). Fix what it reports, or record waivers with the user.
+8. **Plugin settings.** Only for AI-assisted projects. Add to `.claude/settings.json` (merge, do not overwrite):
+   ```json
+   {
+     "extraKnownMarketplaces": {
+       "suna": {
+         "source": { "source": "github", "repo": "tehdarthvid/suna-standards", "ref": "stable" },
+         "autoUpdate": true
+       }
+     },
+     "enabledPlugins": { "standards@suna": true }
+   }
+   ```
+   Tell the user that on each machine they must trust the folder once and run `claude plugin install standards@suna --scope project`, and that cloud sessions do not pick this up (see the standards README, "Where each piece reaches").
+9. **Commit and open a PR** (or, for a local-only repo, leave the branch for review).
+10. **Registry entry.** Print this block for the user to add to `registry.yaml` in the private `suna-bboard` repo. Do not open the bboard repo from a client project's session.
+   ```yaml
+   - name: <project_name>
+     repo: <owner/repo, or "local:<machine>:<path>" for local-only>
+     visibility: <...>
+     confidentiality: <...>
+     stacks: [...]
+     ai_assisted: <true|false>
+     onboarded: <today>
+   ```

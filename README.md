@@ -1,0 +1,169 @@
+# suna-standards
+
+The single source of truth for practices shared across my personal projects (the `suna-` class): rules, CI checks, common repo files, and Claude Code skills. The rules and checks work for projects with or without an AI agent. Projects **pull** released versions from here; nothing is copied by hand.
+
+> Status: draft, version 0.1.0. Nothing here is released yet.
+
+## How it works
+
+Data flows one way (think Flux):
+
+1. **Draft in a project.** A learning usually surfaces while working on a specific project. That project's session drafts the change and its rationale with `/standards:propose-standard`.
+   - Public project: the PR opens here directly.
+   - Private or client project: the draft goes to the private `suna-bboard` repo first (`proposals/inbox/`), is scrubbed of project context there, and only the clean version comes here. This repo is public.
+2. **Reconcile here.** A session in this repo checks the proposal against the rest of the standard (overlaps, conflicts, related rules that need the same change), tests it on the canary, then merges and tags a release.
+3. **Roll out.** Every project, including the one that proposed it, picks up the release:
+   - Rules and shared files: `copier update` (writes `.standards/rules/`, the rest of `.standards/`, the CI caller)
+   - CI: the `standards-check` action, pinned to the same tag as the rules (the pin is written by `copier update`, so rules and checker always match)
+   - Skills (`/onboard`, `/align`, `/propose-standard`): the Claude Code plugin from the **stable** channel (see [Channels](#channels))
+4. **Never edit shared files locally.** Change them upstream, or record a waiver. CI fails on local edits to `.standards/rules/`.
+
+The Obsidian vault is optional in this flow: it records the reasoning behind a change, not the change itself.
+
+## What lives here
+
+| Path | What | Tool-agnostic? |
+|---|---|---|
+| `adr/` | Decisions, one file each, numbered | Yes |
+| `CHANGELOG.md`, `VERSION` | What changed in each release; the version is the tag | Yes |
+| `template/.standards/rules/` | **The shared rules themselves**, one file per tier, plus a generated index (`README.md`). Copier writes them into every project | Yes |
+| `copier.yml`, `template/` | Copier template: rules, `.standards/` skeleton, CI caller, `SECURITY.md`, `CONTRIBUTING.md`, PR template, `CLAUDE.md` skeleton (AI-assisted projects only) | Yes |
+| `scripts/` | The check logic. Skills and CI are thin wrappers that call it | Yes |
+| `.github/actions/standards-check/` | Composite action that runs `scripts/` at the pinned tag | GitHub-specific |
+| `.claude-plugin/`, `skills/` | Claude Code marketplace and plugin. The repo root is the plugin, so skills can call `scripts/` and read `template/` via `${CLAUDE_PLUGIN_ROOT}` | No (packaging only) |
+| `AGENTS.md`, `CLAUDE.md` | How to work on **this** repo (not the shared rules) | Yes / No |
+
+Claude Code plugins cannot ship always-loaded rules (they carry skills, agents, hooks and MCP servers), so the rules travel through Copier as plain files. This is also what makes them reach cloud sessions; see [ADR-0002](adr/0002-distribution-and-channels.md).
+
+### How the rules load
+
+The rules live in a tool-neutral folder, `.standards/rules/`, so people and any tool can read them:
+
+- **People and non-AI projects:** `CONTRIBUTING.md` points to `.standards/rules/README.md`, which lists the rule files that apply.
+- **Claude Code:** the project's `CLAUDE.md` (or `AGENTS.md`) has the line `@.standards/rules/README.md`. That index imports each rule file (`@core.md`, `@stack-web.md`, ...), so Claude loads exactly the tiers the project selected. The check fails if an AI-assisted project lacks the line.
+- **Other agents:** most read `AGENTS.md` but do not expand `@` imports; the index and `CONTRIBUTING.md` tell them where to look.
+
+Trade-off: Claude Code's path-scoped rules (`paths:` frontmatter) only work in `.claude/rules/`, so shared rules cannot be scoped to file types. If a stack ever needs that, ship that one file into `.claude/rules/` as well.
+
+### Skills (plugin)
+
+| Skill | Runs in | Does |
+|---|---|---|
+| `/standards:onboard` | a project | Runs `copier copy`, fills `.standards/manifest.yaml`, prints the registry entry to add to `suna-bboard` |
+| `/standards:propose-standard` | a project | Drafts the change and an ADR stub, states the tier; opens the PR here or files it in `suna-bboard`, by visibility |
+| `/standards:align` | a project or `suna-bboard` | Runs the check, explains drift, expired waivers and stale assessments, offers `copier update` |
+
+Planned, built when needed the second time: `/reconcile` (this repo), `/assess <topic>` (campaigns).
+
+## Tiers
+
+Every rule and every proposal states which tier it applies to.
+
+- **Core:** every repo. Kept short, because it loads into every session.
+- **Stack:** `web`, `self-hosted-infra`. Applies when a project's manifest lists that stack.
+- **Optional:** opt-in per repo.
+
+Each rule carries an id in an HTML comment (`<!-- id: core.no-secrets -->`). Claude Code strips block-level HTML comments before loading, so ids cost almost no context. Waivers name rules by id.
+
+## Waivers
+
+A project that cannot comply records it in `.standards/waivers.yaml`: rule id, reason, expiry date. The check reports a waived rule as waived rather than as drift, warns 30 days before expiry, and fails once expired.
+
+## Campaigns
+
+For questions like "where does every project stand on X?" (first example: post-quantum cryptography readiness). Each campaign has:
+
+- a **mode**: *discovery* (learn the current state) or *migration* (track adoption of a decided standard)
+- a **sensitivity**: *normal* or *sensitive*
+
+| Where | Holds |
+|---|---|
+| This repo (public) | The method: policy and tier, the deterministic check in CI, the `/assess` skill, the record template |
+| Each project | Results of **normal** campaigns, `.standards/assessments/<topic>.yaml`: applies? and why, status, plan, next review date |
+| Bboard repo (private) | The rollup across all projects, and **every** record of **sensitive** campaigns |
+
+**Sensitive campaigns** (security posture: PQC, agent credentials) never write records into a project, because some projects are public. Records describe secrets; they never contain them.
+
+**Never commit results here.** A list of what still uses quantum-vulnerable crypto, and when it moves, is a map of weak points.
+
+PQC reference points: NIST IR 8547 (final, 27 Oct 2026) deprecates quantum-vulnerable public-key algorithms at every approved strength after 2030 and disallows them after 2035. Inventories use the CycloneDX CBOM format (CycloneDX 1.6+).
+
+## Initiatives
+
+Bigger cross-project changes run as an initiative: one ADR moving through five stages.
+
+1. **Proposed:** ADR states the problem, the options and how they will be judged.
+2. **Discovery:** a discovery campaign learns the current state across projects.
+3. **Decided:** ADR accepted or rejected on that evidence. Rejected is a valid outcome and stays on record.
+4. **Rollout:** release the standard; a migration campaign tracks each project (not started, migrated, waived).
+5. **Enforced:** campaign closed; the check enforces the rule like any other.
+
+Steps outside any repo (a secrets manager, scoped tokens) live in the initiative's plan in `suna-bboard`.
+
+## Channels
+
+| Channel | Marketplace ref | Who | How |
+|---|---|---|---|
+| **stable** | `stable` branch, fast-forwarded to each release tag | every project | `extraKnownMarketplaces` with `"ref": "stable"`, `autoUpdate: true` |
+| **canary** | working tree of `main` | the canary session only | `claude --plugin-dir <standards checkout>` |
+
+Why not a second marketplace for canary: Claude Code registers one marketplace per name per user, and every project runs on the same machines. A session-only `--plugin-dir` load is the canary instead. Merging to `main` therefore ships nothing; only a release moves `stable`.
+
+Rules and CI need no channel: projects move only when a `copier update` PR is merged.
+
+## Where each piece reaches
+
+| Surface | Rules (`.standards/rules/`) | CI check | Skills (plugin) |
+|---|---|---|---|
+| Local Claude Code (Windows + WSL) | Yes | n/a | Yes, after folder trust and `claude plugin install standards@suna --scope project` |
+| Cloud sessions (iPhone, web, cloud scheduled tasks) | Yes (committed files) | n/a | **No** from repo settings. Needs server-managed settings (Team/Enterprise, Owner role) or skills enabled on claude.ai |
+| Project threads in claude.ai | Yes | n/a | Not from repo hooks/settings; see open decision below |
+| GitHub Actions | n/a | Yes | n/a |
+| Local-only repos | Yes | No remote CI: run `/standards:align` locally or a desktop scheduled task | Yes |
+
+**Open decision:** how skills reach cloud sessions. Options: (a) Team plan server-managed settings that register this marketplace and force-enable the plugin, (b) upload the skills to claude.ai, (c) accept local-only skills. Decide together with the Claude plan.
+
+## Naming
+
+Repos for a class of projects share a prefix: `suna-` for personal projects (`suna-standards`, `suna-bboard`). Another class with its own ownership or confidentiality boundary (e.g. client work) gets its own prefix and its own pair; a mere difference in tech stays a tier. See [ADR-0004](adr/0004-repo-naming.md).
+
+## The repos
+
+| Repo | Visibility | Role |
+|---|---|---|
+| `suna-standards` | Public | This repo: rules, method, checks, templates, plugin (marketplace `suna`, plugin `standards`) |
+| `suna-bboard` | Private | `registry.yaml`, `proposals/` (scrub gate), `rollup/`, sensitive campaign records, initiative plans, private skills; the scheduled `/align` runs here |
+| Obsidian vault | Private | Thinking and reasoning; also a consumer and the first canary |
+| Projects | Mixed | Consumers. Each describes itself in `.standards/manifest.yaml` |
+| `~/.claude/` (dotfiles) | Private | Personal defaults on each machine. Does **not** reach cloud sessions |
+
+Local-only repos (no GitHub remote) are onboarded and checked from local sessions; cloud sessions cannot reach them. Back them up to a private remote that does **not** run on the infrastructure they manage.
+
+## Security
+
+- `main` and `stable` are protected; every change goes through a PR that I review, including my own proposals. Only the release workflow moves `stable` (ruleset bypass for GitHub Actions).
+- Gotcha: GitHub rulesets on **private** repos need GitHub Pro (or Team/Enterprise). On GitHub Free, `suna-bboard` cannot protect `main`; PR-only is then a habit, not an enforced rule.
+- Plugins update automatically and their hooks run code on my machines, so whatever reaches `stable` is trusted code. The plugin ships no hooks in 0.1.0.
+- What AI may merge without me is decided in [ADR-0003](adr/0003-ai-autonomy-policy.md) (Proposed). Until it is accepted: nothing.
+- Third-party actions are pinned by commit SHA; Dependabot keeps them current here. 2FA and fine-grained tokens on the account.
+- No license file yet: pick one before making the repo public (without one, others have no rights to reuse it).
+- Nothing secret, private, client or project-specific is committed here.
+
+## Releasing
+
+1. Update `VERSION`, `.claude-plugin/plugin.json` and `CHANGELOG.md` in one PR. CI checks the two versions match.
+2. Merge, then tag: `git tag -s vX.Y.Z && git push origin vX.Y.Z`.
+3. The `release` workflow verifies the tag against `VERSION` and fast-forwards `stable`.
+
+Semver for rules: **major** = a rule removed, or made stricter in a way that can fail CI; **minor** = a new rule or skill; **patch** = wording that changes no behaviour.
+
+## Getting started (rollout order)
+
+1. Commit this repo; protect `main` and `stable`; accept ADR-0001, ADR-0002 and ADR-0004.
+2. Decide ADR-0003 (AI autonomy) before anything updates automatically.
+3. Create the private `suna-bboard` repo from its skeleton.
+4. Onboard the canary (the vault repo) from `main` (`--vcs-ref main`). In a Claude Code session there, run `/context all` and confirm `.standards/rules/README.md` and each rule file appear under Memory files (the import chain is untested). Fix what breaks, then tag v0.1.0.
+5. Onboard the remaining projects, one session each (local sessions for local-only repos).
+6. Migrate the first standard: shared CLAUDE.md rules into `template/.standards/rules/core.md`.
+7. Start the agent-credentials initiative, then schedule `/align` (scheduled jobs need those credentials).
+8. Run the first campaign: PQC readiness.

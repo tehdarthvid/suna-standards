@@ -1,0 +1,24 @@
+# On a version tag: verify it matches VERSION, then fast-forward `stable` to it.
+# `stable` is protected; give GitHub Actions a bypass for it in the branch ruleset.
+name: release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Tag matches VERSION and is on main
+        run: |
+          test "v$(cat VERSION)" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME != VERSION $(cat VERSION)"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "Tag is not on main"; exit 1; }
+      - name: Fast-forward stable
+        run: git push origin "$GITHUB_SHA:refs/heads/stable"

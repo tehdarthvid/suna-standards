@@ -1,0 +1,27 @@
+name: standards-check
+description: Check a project against the shared standards at this action's pinned version.
+
+inputs:
+  path:
+    description: Project root
+    default: "."
+  report-only:
+    description: "Set to 'true' to report without failing"
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: "3.12"
+    - shell: bash
+      run: python -m pip install --quiet -r "$GITHUB_ACTION_PATH/../../../scripts/requirements.txt"
+    - shell: bash
+      env:
+        PROJECT_PATH: ${{ inputs.path }}
+        REPORT_ONLY: ${{ inputs.report-only }}
+      run: |
+        args=("$PROJECT_PATH")
+        if [ "$REPORT_ONLY" = "true" ]; then args+=(--report-only); fi
+        python "$GITHUB_ACTION_PATH/../../../scripts/standards_check.py" "${args[@]}"

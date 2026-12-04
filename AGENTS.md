@@ -1,0 +1,25 @@
+# Working on the standards repo
+
+This repo is public. It holds the shared rules, the Copier template, the check scripts and the Claude Code plugin for all of the owner's projects. Read `README.md` for the design and `adr/` for the decisions.
+
+## Rules for any agent working here
+
+- Nothing secret, private, client-specific or project-specific is ever committed here. That includes assessment results, project names of private repos, hostnames, and anything copied from a proposal before it was scrubbed. If a change needs such context, stop and say so.
+- Every change goes through a pull request. Never push to `main` or `stable`.
+- A change to a rule states its tier (core, stack, optional) and its rule id. New ids are never reused; a removed rule's id stays retired.
+- Keep `template/.standards/rules/core.md` short: it loads into every session of every project. Prefer a stack rule, an optional rule or a skill.
+- Check logic lives in `scripts/`. Skills and the CI action only call it.
+- Before proposing a merge, run `python3 scripts/selftest.py`. It validates the manifests, renders the template into a temporary folder and runs the check against it.
+- A change that is not wording-only needs an ADR in `adr/` (copy `adr/0000-template.md`) and a `CHANGELOG.md` entry under "Unreleased".
+
+## Reconciling a proposal
+
+When a pull request proposes a rule change, check it against the whole standard before review:
+
+1. Overlaps or conflicts with existing rules (search rule ids and wording in `template/.standards/rules/`).
+2. Related rules that need the same change.
+3. The right tier, and whether it belongs in a rule at all (a check in `scripts/` enforces; a rule only guides).
+4. Semver impact (see README, "Releasing").
+5. Anything that leaks a private project's context. Remove it.
+
+Write the findings as a PR comment.

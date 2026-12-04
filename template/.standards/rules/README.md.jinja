@@ -1,0 +1,12 @@
+# Shared standards for {{ project_name }}
+
+Generated from `tehdarthvid/suna-standards` by Copier. Do not edit anything in this folder; run `copier update`, propose a change upstream, or record a waiver in `.standards/waivers.yaml`.
+
+Rules that apply to this project, one file per tier:
+
+@core.md
+{% if 'web' in stacks %}@stack-web.md
+{% endif %}{% if 'self-hosted-infra' in stacks %}@stack-self-hosted-infra.md
+{% endif %}{% if 'conventional-commits' in optional_rules %}@optional-conventional-commits.md
+{% endif %}
+<!-- The @ lines are imports for Claude Code, which loads this file through "@.standards/rules/README.md" in CLAUDE.md or AGENTS.md. People and other tools: read the files named on those lines. -->

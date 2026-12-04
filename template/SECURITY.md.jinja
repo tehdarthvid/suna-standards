@@ -1,0 +1,9 @@
+# Security
+
+{% if visibility == 'public' -%}
+To report a vulnerability in {{ project_name }}, use GitHub's private vulnerability reporting ("Security" tab, "Report a vulnerability"). Please do not open a public issue.
+{%- else -%}
+{{ project_name }} is not public. Report security concerns to the maintainer directly.
+{%- endif %}
+
+Secrets are never committed to this repository. Security-posture records are kept outside it.

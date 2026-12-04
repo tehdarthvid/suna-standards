@@ -1,0 +1,11 @@
+# Shared standards: stack `self-hosted-infra`
+
+Generated from the shared `suna-standards` repo. Do not edit; see `core.md`.
+
+<!-- Placeholder: migrate self-hosted-infra shared rules here. -->
+
+<!-- id: infra.offsite-backup -->
+- The repo that manages a service must have a backup remote that does not run on the infrastructure it manages.
+
+<!-- id: infra.no-inline-hosts -->
+- Do not write internal hostnames, IP addresses or ports into files that could become public; keep them in an untracked inventory file.
