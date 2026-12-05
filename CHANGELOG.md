@@ -4,9 +4,16 @@ All notable changes are listed here. Versions follow semver as defined in `READM
 
 ## Unreleased
 
-Minor.
+## 0.1.0 (2026-12-05)
+
+First release. Changed and Removed list what differs from `main` as the canary saw it before the release.
 
 ### Added
+- ADR-0001 (standards repo), ADR-0002 (distribution and channels; tool-neutral rules), ADR-0003 (AI autonomy policy, accepted 2026-12-05), ADR-0004 (repo naming: `suna-` prefix).
+- Copier template: core rules, stack rules (`web`, `self-hosted-infra`), optional `conventional-commits`, generated rules index, `.standards/` skeleton, CI caller, `SECURITY.md`, `CONTRIBUTING.md`, PR template, `CLAUDE.md` skeleton (AI-assisted projects).
+- `scripts/standards_check.py`: manifest, local edits to shared rules, rules loader import, version drift, waivers, assessment review dates.
+- `standards-check` composite action.
+- Claude Code marketplace `suna` with plugin `standards`, skills `onboard`, `align`, `propose-standard`.
 - Rule `core.ai-autonomy` (core): AI merges or releases only after the owner's go-ahead, never changes agent configuration without approval for that change, never moves private content into a public repo. It takes the place of `core.ai-merge-policy`, an id that was proposed in ADR-0003 but never released, so no released id is retired.
 - Template: `.claude/settings.json` for AI-assisted projects, guarding agent configuration (`deny` for personal projects, `ask` for client projects). Kept by Copier once it exists.
 - Template `CLAUDE.md`: a "How changes land here" section with a default (PR, squash, CI green; client repos: the owner merges; local-only: branch merged locally) that each project adjusts.
@@ -21,18 +28,7 @@ Minor.
 - `ai_merge` from the manifest template (per-repo trust levels were rejected in ADR-0003).
 
 ### Fixed
-- `selftest.py`: new files in the working tree (added with `git add -N`) were dropped from the template clone, so they were never rendered. The clone now applies the diff with `--index`.
-
-## 0.1.0 (not yet tagged)
-
-### Added
-- ADR-0001 (standards repo), ADR-0002 (distribution and channels; tool-neutral rules), ADR-0003 (AI autonomy, Proposed), ADR-0004 (repo naming: `suna-` prefix).
-- Copier template: core rules, stack rules (`web`, `self-hosted-infra`), optional `conventional-commits`, generated rules index, `.standards/` skeleton, CI caller, `SECURITY.md`, `CONTRIBUTING.md`, PR template, `CLAUDE.md` skeleton (AI-assisted projects).
-- `scripts/standards_check.py`: manifest, local edits to shared rules, rules loader import, version drift, waivers, assessment review dates.
-- `standards-check` composite action.
-- Claude Code marketplace `suna` with plugin `standards`, skills `onboard`, `align`, `propose-standard`.
-
-### Fixed
 - CI caller: a project rendered from an untagged commit (or `vX.Y.Z-N-g<sha>`) pinned the check to an invalid ref such as `@ved47353`. A release tag `vX.Y.Z` now pins to itself; anything else pins to `@main`. No default version.
 - `/standards:onboard`: does not write `.claude/settings.json` when onboarding from a ref that is not a release tag (canary runs use `--plugin-dir`).
 - `selftest.py`: tests uncommitted changes to tracked files, and checks the CI pin for a release tag, an untagged commit and a commit after a tag.
+- `selftest.py`: new files in the working tree (added with `git add -N`) were dropped from the template clone, so they were never rendered. The clone now applies the diff with `--index`.

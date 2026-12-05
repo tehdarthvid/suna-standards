@@ -2,7 +2,7 @@
 
 The single source of truth for practices shared across my personal projects (the `suna-` class): rules, CI checks, common repo files, and Claude Code skills. The rules and checks work for projects with or without an AI agent. Projects **pull** released versions from here; nothing is copied by hand.
 
-> Status: draft, version 0.1.0. Nothing here is released yet.
+> Status: version 0.1.0, the first release. See `CHANGELOG.md`.
 
 ## How it works
 
@@ -147,7 +147,6 @@ Local-only repos (no GitHub remote) are onboarded and checked from local session
 - Gotcha: GitHub rulesets on **private** repos need GitHub Pro (or Team/Enterprise). On GitHub Free, `suna-bboard` cannot protect `main`; PR-only is then a habit, not an enforced rule.
 - Plugins update automatically and their hooks run code on my machines, so whatever reaches `stable` is trusted code. The plugin ships no hooks in 0.1.0.
 - Third-party actions are pinned by commit SHA; Dependabot keeps them current here. 2FA and fine-grained tokens on the account.
-- No license file yet: pick one before making the repo public (without one, others have no rights to reuse it).
 - Nothing secret, private, client or project-specific is committed here.
 
 ### How changes land, per repo
@@ -174,7 +173,7 @@ Semver for rules: **major** = a rule removed, or made stricter in a way that can
 1. Commit this repo; protect `main` and `stable`; accept ADR-0001, ADR-0002 and ADR-0004.
 2. ~~Decide ADR-0003 (AI autonomy) before anything updates automatically.~~ Done: accepted 2026-12-05.
 3. Create the private `suna-bboard` repo from its skeleton.
-4. Onboard the canary (the vault repo) from `main` (`--vcs-ref main`). In a Claude Code session there, run `/context all` and confirm `.standards/rules/README.md` and each rule file appear under Memory files (the import chain is untested). Fix what breaks, then tag v0.1.0.
+4. Onboard the canary (the vault repo) from `main` (`--vcs-ref main`). In a Claude Code session there, run `/context all` and confirm `.standards/rules/README.md` and each rule file appear under Memory files (verified on the canary, 2026-12-05). Fix what breaks, then tag v0.1.0.
 5. Onboard the remaining projects, one session each (local sessions for local-only repos).
 6. Migrate the first standard: shared CLAUDE.md rules into `template/.standards/rules/core.md`.
 7. Start the agent-credentials initiative, then schedule `/align` (scheduled jobs need those credentials).
