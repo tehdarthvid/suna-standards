@@ -1,2 +1,4 @@
 __pycache__/
 *.pyc
+# Machine-specific Claude Code settings (e.g. Read denies on private checkouts). Never committed.
+.claude/settings.local.json

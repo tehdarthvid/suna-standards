@@ -25,4 +25,7 @@ These rules come from the shared `suna-standards` repo and are written here by C
 ## Changes
 
 <!-- id: core.pr-only -->
-- Every change goes through a pull request (or, in a local-only repo, a reviewed branch). Do not push to the default branch.
+- Every change goes through a pull request (or, in a local-only repo, a reviewed branch). Do not push to the default branch, unless this project's own rules make direct commits its normal flow.
+
+<!-- id: core.ai-autonomy -->
+- AI does the work, including merges, but merges or releases only after the owner's go-ahead for that action. Never change agent configuration (`.claude/settings*`, hooks, `~/.claude/`) without the owner's approval for that change. Never move private content into a public repo; only the owner does that. Policy: ADR-0003 in `suna-standards`.

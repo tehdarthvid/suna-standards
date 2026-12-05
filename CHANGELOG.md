@@ -4,6 +4,25 @@ All notable changes are listed here. Versions follow semver as defined in `READM
 
 ## Unreleased
 
+Minor.
+
+### Added
+- Rule `core.ai-autonomy` (core): AI merges or releases only after the owner's go-ahead, never changes agent configuration without approval for that change, never moves private content into a public repo. It takes the place of `core.ai-merge-policy`, an id that was proposed in ADR-0003 but never released, so no released id is retired.
+- Template: `.claude/settings.json` for AI-assisted projects, guarding agent configuration (`deny` for personal projects, `ask` for client projects). Kept by Copier once it exists.
+- Template `CLAUDE.md`: a "How changes land here" section with a default (PR, squash, CI green; client repos: the owner merges; local-only: branch merged locally) that each project adjusts.
+- This repo: `.claude/settings.json` denies edits to agent configuration and asks before `gh pr merge`, `gh api` and `git push`.
+
+### Changed
+- ADR-0003 (AI autonomy policy) accepted: AI does the work including the merge, the owner gives the go-ahead; only the owner releases `suna-standards` and moves private content into a public repo.
+- `core.pr-only`: direct commits to the default branch are allowed where the project's own rules make them its normal flow (per ADR-0003).
+- `/standards:onboard` asks before writing or changing `.claude/settings.json`, including in auto mode.
+
+### Removed
+- `ai_merge` from the manifest template (per-repo trust levels were rejected in ADR-0003).
+
+### Fixed
+- `selftest.py`: new files in the working tree (added with `git add -N`) were dropped from the template clone, so they were never rendered. The clone now applies the diff with `--index`.
+
 ## 0.1.0 (not yet tagged)
 
 ### Added

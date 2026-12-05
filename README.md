@@ -141,13 +141,25 @@ Local-only repos (no GitHub remote) are onboarded and checked from local session
 
 ## Security
 
+- **AI autonomy ([ADR-0003](adr/0003-ai-autonomy-policy.md)):** AI does the work, including the merge; I give the go-ahead for each merge and release. Only I release this repo, and only I move private content into a public repo. Agent sessions use fine-grained tokens scoped to either public or private repos, never both; AI never changes agent configuration (`.claude/settings*`, hooks, `~/.claude/`) without approval for that change, and in `suna-` repos it is denied. Each repo's own rules may add restrictions on top (see the table below).
 - `main` and `stable` are protected; every change goes through a PR that I review, including my own proposals. Only the release workflow moves `stable` (ruleset bypass for GitHub Actions).
+- A release review covers the full diff since the last tag, with `.github/`, `scripts/` and plugin code read line by line.
 - Gotcha: GitHub rulesets on **private** repos need GitHub Pro (or Team/Enterprise). On GitHub Free, `suna-bboard` cannot protect `main`; PR-only is then a habit, not an enforced rule.
 - Plugins update automatically and their hooks run code on my machines, so whatever reaches `stable` is trusted code. The plugin ships no hooks in 0.1.0.
-- What AI may merge without me is decided in [ADR-0003](adr/0003-ai-autonomy-policy.md) (Proposed). Until it is accepted: nothing.
 - Third-party actions are pinned by commit SHA; Dependabot keeps them current here. 2FA and fine-grained tokens on the account.
 - No license file yet: pick one before making the repo public (without one, others have no rights to reuse it).
 - Nothing secret, private, client or project-specific is committed here.
+
+### How changes land, per repo
+
+ADR-0003 is the floor; this table lists what each kind of repo adds on top.
+
+| Repo | Merge | Protection | Release | Agent config |
+|---|---|---|---|---|
+| `suna-standards` | AI after I accept the `ask` prompt, or I merge. Squash only | Ruleset: PR only, CI green, no force push | Only me, signed tag; `stable` moves only by the release workflow | Denied |
+| `suna-bboard` | AI after my go-ahead in chat | Habit (private repo on GitHub Free) | n/a | Denied |
+| Client repos | Client's rules first; by default I merge | Client's rules | Client's rules | Ask per change by default |
+| Everything else | The repo's own rules (its AGENTS.md or CLAUDE.md) plus my go-ahead | Rulesets where GitHub allows | The repo's own rules plus my go-ahead | Denied in `suna-` repos, otherwise ask per change |
 
 ## Releasing
 
@@ -160,7 +172,7 @@ Semver for rules: **major** = a rule removed, or made stricter in a way that can
 ## Getting started (rollout order)
 
 1. Commit this repo; protect `main` and `stable`; accept ADR-0001, ADR-0002 and ADR-0004.
-2. Decide ADR-0003 (AI autonomy) before anything updates automatically.
+2. ~~Decide ADR-0003 (AI autonomy) before anything updates automatically.~~ Done: accepted 2026-12-05.
 3. Create the private `suna-bboard` repo from its skeleton.
 4. Onboard the canary (the vault repo) from `main` (`--vcs-ref main`). In a Claude Code session there, run `/context all` and confirm `.standards/rules/README.md` and each rule file appear under Memory files (the import chain is untested). Fix what breaks, then tag v0.1.0.
 5. Onboard the remaining projects, one session each (local sessions for local-only repos).
