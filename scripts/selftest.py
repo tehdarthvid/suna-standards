@@ -45,7 +45,7 @@ def source_clone(tmp: Path, name: str, tag: str | None = None, commits_after_tag
     git = ["git", *GIT_ID, "-C", str(src)]
     diff = subprocess.run(["git", "-C", str(ROOT), "diff", "HEAD", "--binary"], capture_output=True, check=True).stdout
     if diff:
-        subprocess.run([*git, "apply", "--whitespace=nowarn"], input=diff, check=True)
+        subprocess.run([*git, "apply", "--index", "--whitespace=nowarn"], input=diff, check=True)
         subprocess.run([*git, "commit", "--quiet", "-am", "selftest: uncommitted changes"], check=True)
     if tag:
         subprocess.run([*git, "tag", "--force", tag], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -110,6 +110,14 @@ def main() -> int:
             manifest = (dest / ".standards/manifest.yaml").read_text()
             expected_via = "standards" if name in ("public-personal", "no-ai") else "bboard"
             expect((dest / "CLAUDE.md").exists() == answers.get("ai_assisted", True), "CLAUDE.md only when AI-assisted")
+            settings_path = dest / ".claude/settings.json"
+            expect(settings_path.exists() == answers.get("ai_assisted", True), ".claude/settings.json only when AI-assisted")
+            if settings_path.exists():
+                perms = json.loads(settings_path.read_text())["permissions"]
+                guard = "ask" if answers["confidentiality"] == "client" else "deny"
+                expect(list(perms) == [guard] and "Edit(/.claude/settings*.json)" in perms[guard],
+                       f"agent config guarded by {guard}: {sorted(perms)}")
+                expect("## How changes land here" in (dest / "CLAUDE.md").read_text(), "CLAUDE.md has 'How changes land here'")
             index = (dest / ".standards/rules/README.md").read_text()
             imports = sorted(l[1:] for l in index.splitlines() if l.startswith("@"))
             expect(imports == [r for r in rules if r != "README.md"], f"index imports every rule file: {imports}")

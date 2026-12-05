@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "{{ 'ask' if confidentiality == 'client' else 'deny' }}": [
+      "Edit(/.claude/settings*.json)",
+      "Write(/.claude/settings*.json)",
+      "Edit(/.claude/hooks/**)",
+      "Write(/.claude/hooks/**)",
+      "Edit(~/.claude/settings*.json)",
+      "Write(~/.claude/settings*.json)",
+      "Edit(~/.claude/hooks/**)",
+      "Write(~/.claude/hooks/**)",
+      "Edit(~/.claude/plugins/**)",
+      "Write(~/.claude/plugins/**)"
+    ]
+  }
+}

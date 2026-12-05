@@ -2,15 +2,27 @@
 
 This repo is public. It holds the shared rules, the Copier template, the check scripts and the Claude Code plugin for all of the owner's projects. Read `README.md` for the design and `adr/` for the decisions.
 
+## Autonomy (ADR-0003)
+
+AI does the work, including the merge; the owner gives the go-ahead. Only the owner releases this repo, and only the owner moves private content into a public repo.
+
+Hard limits:
+
+1. No credential spans private and public. A session here uses a token scoped to public repos only, and does not read private checkouts (the vault, `suna-bboard`).
+2. Only the owner releases: signed tags; `stable` moves only by the release workflow.
+3. Never edit agent configuration (`.claude/settings*.json`, `.claude/hooks/`, `~/.claude/` settings, hooks and plugins). It is denied here; ask the owner to make the change.
+4. Never merge or release on your own judgment. Merge only after the owner accepts the permission prompt for that merge, or let the owner merge.
+5. Never push to `main` or `stable`.
+
 ## Rules for any agent working here
 
 - Nothing secret, private, client-specific or project-specific is ever committed here. That includes assessment results, project names of private repos, hostnames, and anything copied from a proposal before it was scrubbed. If a change needs such context, stop and say so.
-- Every change goes through a pull request. Never push to `main` or `stable`.
+- Every change goes through a pull request, merged by squash (the only method allowed) once CI is green.
 - A change to a rule states its tier (core, stack, optional) and its rule id. New ids are never reused; a removed rule's id stays retired.
 - Keep `template/.standards/rules/core.md` short: it loads into every session of every project. Prefer a stack rule, an optional rule or a skill.
 - Check logic lives in `scripts/`. Skills and the CI action only call it.
 - Before proposing a merge, run `python3 scripts/selftest.py`. It validates the manifests, renders the template into a temporary folder and runs the check against it.
-- A change that is not wording-only needs an ADR in `adr/` (copy `adr/0000-template.md`) and a `CHANGELOG.md` entry under "Unreleased".
+- A change that is not wording-only needs an ADR in `adr/` (copy `adr/0000-template.md`) and a `CHANGELOG.md` entry under "Unreleased". A bug fix needs only the `CHANGELOG.md` entry.
 
 ## Reconciling a proposal
 
