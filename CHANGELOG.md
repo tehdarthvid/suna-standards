@@ -4,11 +4,7 @@ All notable changes are listed here. Versions follow semver as defined in `READM
 
 ## Unreleased
 
-### Fixed
-- Template: `.claude/settings.json` no longer lists `Write(...)` rules. Claude Code warns at startup that they never match (`Edit(...)` rules already cover the Write tool), once per rule, in every generated project, for both the `deny` and `ask` variants. Projects generated earlier keep their copy (Copier keeps the file once it exists); they can delete the five `Write(...)` lines by hand.
-- This repo: `.claude/settings.json` no longer lists `Write(...)` deny rules, for the same reason (Claude Code warns they never match; the `Edit(...)` rules already cover the Write tool).
-
-## 0.1.0 (2026-12-05)
+## 0.1.0 (2026-12-06)
 
 First release. Changed and Removed list what differs from `main` as the canary saw it before the release.
 
@@ -36,3 +32,5 @@ First release. Changed and Removed list what differs from `main` as the canary s
 - `/standards:onboard`: does not write `.claude/settings.json` when onboarding from a ref that is not a release tag (canary runs use `--plugin-dir`).
 - `selftest.py`: tests uncommitted changes to tracked files, and checks the CI pin for a release tag, an untagged commit and a commit after a tag.
 - `selftest.py`: new files in the working tree (added with `git add -N`) were dropped from the template clone, so they were never rendered. The clone now applies the diff with `--index`.
+- Template: `.claude/settings.json` no longer lists `Write(...)` rules. Claude Code warns at startup that they never match (`Edit(...)` rules already cover the Write tool), once per rule, in every generated project, for both the `deny` and `ask` variants. Projects generated from `main` before this release keep their copy (Copier keeps the file once it exists); they can delete the five `Write(...)` lines by hand.
+- This repo: `.claude/settings.json` no longer lists `Write(...)` deny rules, for the same reason (Claude Code warns they never match; the `Edit(...)` rules already cover the Write tool).
