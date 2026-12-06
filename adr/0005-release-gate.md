@@ -13,7 +13,7 @@ ADR-0003, hard limit 2: only the owner releases `suna-standards`; tags are signe
 - The bypass for the Repository admin role applies to every token that acts as the owner, including an agent's fine-grained token without the Administration permission (tested 2026-12-06: with tag creation restricted and the admin role in the bypass list, the agent token pushed and deleted a `v*` tag). ADR-0003 predicted this: GitHub cannot tell an AI action from the owner's.
 - The release workflow checked the tag against `VERSION` and `main`, but not its signature. Any `v*.*.*` tag pushed with an agent token would have moved `stable`.
 
-What does separate the owner from an agent: the signing key (held in Bitwarden, which asks the owner for each use), and credentials the agent token cannot read or change (deploy keys, environment secrets and variables, workflow files).
+What does separate the owner from an agent: the signing key (held by a key agent that asks the owner to approve each use), and credentials the agent token cannot read or change (deploy keys, environment secrets and variables, workflow files).
 
 ## Options
 
