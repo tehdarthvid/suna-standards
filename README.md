@@ -164,12 +164,32 @@ ADR-0003 is the floor; this table lists what each kind of repo adds on top.
 ## Releasing
 
 1. Update `VERSION`, `.claude-plugin/plugin.json` and `CHANGELOG.md` in one PR. CI checks the two versions match.
-2. Merge, then tag: `git tag -s vX.Y.Z && git push origin vX.Y.Z`. The tag is signed with an SSH key that is registered on GitHub as a signing key and asks the owner to approve each use; an agent can reach the key but must not be able to use it unnoticed. Check with `git tag -v` before pushing.
+2. Merge, then tag the release commit from a message file and push it:
+   `git tag -s vX.Y.Z -F <message file> <commit>`, then `git tag -v vX.Y.Z`, then `git push origin vX.Y.Z`.
+   The tag is signed with an SSH key that is registered on GitHub as a signing key and asks the owner to approve each use; an agent can reach the key but must not be able to use it unnoticed.
+   `git tag -v` exits 0 even when the signer is not in the allowed-signers file: read its output for `Good "git" signature for <principal>`. The release workflow verifies with `ssh-keygen -Y verify` for that reason.
 3. The `release` workflow (environment `release`) checks the tag's signature, `VERSION` and that it is on `main`, then fast-forwards `stable` with the release deploy key.
+
+**Tag message.** First line the tag name (`vX.Y.Z`), a blank line, then `Added` / `Changed` / `Fixed` sections (only those used) with short bullets wrapped at about 72 columns, condensed from the CHANGELOG entry, ADR numbers in parentheses. Writing it to a file and using `-F` works in any shell. Read a past tag's message with `git cat-file -p vX.Y.Z`.
 
 If the signing key changes, update the `release` environment's `RELEASE_ALLOWED_SIGNERS` (`release <public key>`) before the next release; otherwise the workflow refuses the tag.
 
 Semver for rules: **major** = a rule removed, or made stricter in a way that can fail CI; **minor** = a new rule or skill; **patch** = wording that changes no behaviour.
+
+### Signing setup
+
+SSH signing needs git 2.34 or later, and `ssh-keygen` from OpenSSH 8.8 or later (8.7's is broken for this, per git's 2.34 release notes). Global git config:
+
+- `gpg.format ssh`
+- `user.signingkey`: path to the public key. git 2.35+ also accepts the key itself with a `key::` prefix; git 2.34 accepts only a path or a bare `ssh-…` key.
+- `tag.gpgSign true`
+- `gpg.ssh.allowedSignersFile`: a file with `<principal> <public key>`, so local `git tag -v` can verify. This is separate from the workflow's allowed signer, whose principal is `release`.
+
+If the key agent is only reachable from another operating system's `ssh-keygen`, point `gpg.ssh.program` at a small wrapper: send `ssh-keygen -Y sign` to that `ssh-keygen`, translating file paths, and run everything else (verify, find-principals) with the local one. Verifying through the other system's `ssh-keygen` can fail.
+
+### Token renewal check
+
+When agent tokens are renewed, confirm they still lack Administration, Workflows, Secrets, Variables and Environments (ADR-0005). Test write access with `git push --dry-run` to a branch that does not exist: a token that must not write gets HTTP 403 and nothing is sent. Do not use the REST API's repository `permissions` for this: they show the account's role (an owner's token reports `admin: true`), not what the token is allowed to do.
 
 ## Getting started (rollout order)
 

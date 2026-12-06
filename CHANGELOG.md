@@ -2,6 +2,11 @@
 
 All notable changes are listed here. Versions follow semver as defined in `README.md` ("Releasing").
 
+## Unreleased
+
+### Changed
+- README Releasing: tag from a message file and read `git tag -v` output; signing setup; token renewal check. ADR-0005 records that the release environment has no admin bypass.
+
 ## 0.2.1 (2026-12-06)
 
 ### Fixed
