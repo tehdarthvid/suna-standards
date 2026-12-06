@@ -1,5 +1,7 @@
-# On a version tag: verify it matches VERSION, then fast-forward `stable` to it.
-# `stable` is protected; give GitHub Actions a bypass for it in the branch ruleset.
+# On a version tag: check the tag is signed by the owner, matches VERSION and is
+# on main, then fast-forward `stable` with the release deploy key (ADR-0005).
+# The `protect-stable` ruleset lets only deploy keys update `stable`. The key and
+# the allowed signer live in the `release` environment, open to `v*.*.*` tags only.
 name: release
 
 on:
@@ -7,15 +9,32 @@ on:
     tags: ["v*.*.*"]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   promote:
     runs-on: ubuntu-latest
+    environment: release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          ssh-key: ${{ secrets.STABLE_DEPLOY_KEY }}
+      - name: Tag is signed by the owner
+        env:
+          ALLOWED_SIGNERS: ${{ vars.RELEASE_ALLOWED_SIGNERS }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          d="$RUNNER_TEMP/sig"; mkdir -p "$d"
+          test -n "$ALLOWED_SIGNERS" || { echo "::error::RELEASE_ALLOWED_SIGNERS is not set"; exit 1; }
+          printf '%s\n' "$ALLOWED_SIGNERS" > "$d/allowed_signers"
+          git fetch --force origin "refs/tags/$tag:refs/tags/$tag"
+          test "$(git cat-file -t "refs/tags/$tag")" = tag || { echo "::error::$tag is not an annotated tag"; exit 1; }
+          test "$(git rev-parse "refs/tags/$tag^{commit}")" = "$GITHUB_SHA" || { echo "::error::$tag moved during the run"; exit 1; }
+          git cat-file tag "refs/tags/$tag" | sed '/^-----BEGIN SSH SIGNATURE-----$/,$d' > "$d/payload"
+          git cat-file tag "refs/tags/$tag" | sed -n '/^-----BEGIN SSH SIGNATURE-----$/,$p' > "$d/sig"
+          test -s "$d/sig" || { echo "::error::$tag has no SSH signature"; exit 1; }
+          ssh-keygen -Y verify -f "$d/allowed_signers" -I release -n git -s "$d/sig" < "$d/payload"
       - name: Tag matches VERSION and is on main
         run: |
           test "v$(cat VERSION)" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME != VERSION $(cat VERSION)"; exit 1; }

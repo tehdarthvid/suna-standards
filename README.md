@@ -142,7 +142,7 @@ Local-only repos (no GitHub remote) are onboarded and checked from local session
 ## Security
 
 - **AI autonomy ([ADR-0003](adr/0003-ai-autonomy-policy.md)):** AI does the work, including the merge; I give the go-ahead for each merge and release. Only I release this repo, and only I move private content into a public repo. Agent sessions use fine-grained tokens scoped to either public or private repos, never both; AI never changes agent configuration (`.claude/settings*`, hooks, `~/.claude/`) without approval for that change, and in `suna-` repos it is denied. Each repo's own rules may add restrictions on top (see the table below).
-- `main` and `stable` are protected; every change goes through a PR that I review, including my own proposals. Only the release workflow moves `stable` (ruleset bypass for GitHub Actions).
+- `main` and `stable` are protected; every change goes through a PR that I review, including my own proposals. Only the release workflow moves `stable`: it checks the tag's signature against my signing key, then pushes with a deploy key, the only bypass on the `stable` ruleset ([ADR-0005](adr/0005-release-gate.md)). An agent token acts as me and gets my admin bypass, so rulesets alone cannot keep it out.
 - A release review covers the full diff since the last tag, with `.github/`, `scripts/` and plugin code read line by line.
 - Gotcha: GitHub rulesets on **private** repos need GitHub Pro (or Team/Enterprise). On GitHub Free, `suna-bboard` cannot protect `main`; PR-only is then a habit, not an enforced rule.
 - Plugins update automatically and their hooks run code on my machines, so whatever reaches `stable` is trusted code. The plugin ships no hooks in 0.1.0.
@@ -164,7 +164,7 @@ ADR-0003 is the floor; this table lists what each kind of repo adds on top.
 
 1. Update `VERSION`, `.claude-plugin/plugin.json` and `CHANGELOG.md` in one PR. CI checks the two versions match.
 2. Merge, then tag: `git tag -s vX.Y.Z && git push origin vX.Y.Z`.
-3. The `release` workflow verifies the tag against `VERSION` and fast-forwards `stable`.
+3. The `release` workflow (environment `release`) checks the tag's signature, `VERSION` and that it is on `main`, then fast-forwards `stable` with the release deploy key.
 
 Semver for rules: **major** = a rule removed, or made stricter in a way that can fail CI; **minor** = a new rule or skill; **patch** = wording that changes no behaviour.
 
