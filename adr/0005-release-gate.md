@@ -41,6 +41,7 @@ Option 3:
 - An older tagged commit runs its own older `release.yml`, which pushes with `GITHUB_TOKEN` and is refused by the ruleset. Workflow files cannot be changed by the agent token (no Workflows permission).
 - The owner keeps a deploy key and its secret: rotate them when the signing key or the release setup changes. A new signing key needs `RELEASE_ALLOWED_SIGNERS` updated before the next release.
 - The scheme depends on the agent token never getting Administration, Workflows, Secrets, Variables or Environments permissions. Check this when tokens are renewed.
+- The `release` environment does not allow administrators to bypass its protection rules. An agent token acts with the owner's admin role, and GitHub's docs list the tag-only deployment policy among the protection rules that bypass covers. Releases come from `v*.*.*` tags and never need the bypass.
 
 ## Revisit when
 
