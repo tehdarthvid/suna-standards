@@ -4,12 +4,17 @@ All notable changes are listed here. Versions follow semver as defined in `READM
 
 ## Unreleased
 
+### Added
+- `schemas/registry.schema.json` and `docs/registry.md`: the bboard registry entry format as a JSON Schema, with field descriptions and an example (ADR-0006). `selftest.py` checks its allowed values against `copier.yml` and the example against the schema.
+
 ### Changed
 - This repo's release workflow checks that the tag is signed by the owner (allowed signer in the `release` environment) before moving `stable`, and pushes `stable` with a deploy key, the only bypass on the `stable` ruleset (ADR-0005, accepted 2026-12-06). A ruleset bypass for GitHub Actions is not possible on a personal-account repository, and the admin bypass also lets an agent token through.
 
 ### Fixed
 - `/standards:propose-standard` routed on `propose_via: suna-bboard`, but the template and the check write `bboard`, so proposals from private and client projects did not go to the bboard inbox. The skill now routes on `bboard` and treats a missing or unknown value as `bboard`. `selftest.py` checks that the skill has a route for each value the template writes.
 - `/standards:propose-standard` and the README said the bboard session sends a scrubbed proposal upstream, which its private-only token cannot do (ADR-0003). They now say the owner carries the clean text to a session in this repo, which opens the PR.
+- The registry entry format was defined only in the `onboard` skill, so a project onboarded without the plugin could not tell what entry to write. The `onboard` and `align` skills, the README and the template's `.standards/manifest.yaml` comment now point to the schema and its doc.
+- `selftest.py` failed on a machine with `tag.gpgsign` set: tagging the temporary template clone tried to sign. It now turns tag signing off for that clone, as it already did for commits.
 
 ## 0.1.0 (2026-12-06)
 

@@ -45,13 +45,4 @@ The standards repo is `tehdarthvid/suna-standards`. This plugin's files are at `
    ```
    Tell the user that on each machine they must trust the folder once and run `claude plugin install standards@suna --scope project`, and that cloud sessions do not pick this up (see the standards README, "Where each piece reaches").
 9. **Commit and open a PR** (or, for a local-only repo, leave the branch for review).
-10. **Registry entry.** Print this block for the user to add to `registry.yaml` in the private `suna-bboard` repo. Do not open the bboard repo from a client project's session.
-   ```yaml
-   - name: <project_name>
-     repo: <owner/repo, or "local:<machine>:<path>" for local-only>
-     visibility: <...>
-     confidentiality: <...>
-     stacks: [...]
-     ai_assisted: <true|false>
-     onboarded: <today>
-   ```
+10. **Registry entry.** Print the entry for the user to add to `registry.yaml` in the private `suna-bboard` repo. The format is `${CLAUDE_PLUGIN_ROOT}/schemas/registry.schema.json`, explained with an example in `${CLAUDE_PLUGIN_ROOT}/docs/registry.md`: read them and fill every field from the manifest and this session, with `onboarded` set to today. Do not open the bboard repo from a client project's session.

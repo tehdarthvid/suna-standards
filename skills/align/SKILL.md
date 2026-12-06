@@ -22,7 +22,7 @@ The checker is `${CLAUDE_PLUGIN_ROOT}/scripts/standards_check.py`. It needs Pyth
 
 ## In the bboard repo
 
-1. Read `registry.yaml`. For each entry this session can reach (a GitHub repo attached to the session, or a local path on this machine), run the checker in JSON mode.
+1. Read `registry.yaml` (format: `${CLAUDE_PLUGIN_ROOT}/schemas/registry.schema.json`, explained in `${CLAUDE_PLUGIN_ROOT}/docs/registry.md`). For each entry this session can reach (a GitHub repo attached to the session, or a local path on this machine), run the checker in JSON mode.
 2. Write `rollup/<YYYY-MM-DD>.md`: one row per project (version, errors, warnings, waivers expiring within 30 days), then the details. Entries that could not be reached are listed as "not checked", with the reason. Local-only repos are only reachable from a local session.
 3. Client projects appear by alias only.
 4. Commit the rollup on a branch and open a PR. Do not change any project from here.
