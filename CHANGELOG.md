@@ -2,6 +2,11 @@
 
 All notable changes are listed here. Versions follow semver as defined in `README.md` ("Releasing").
 
+## Unreleased
+
+### Fixed
+- The template's `.standards/manifest.yaml` linked the registry entry format on `main`, so a project's manifest could point at a format its pinned version does not describe. The link now follows the release tag the project was rendered from, like the CI caller, and falls back to `main` for an untagged commit. `selftest.py` checks both cases.
+
 ## 0.2.0 (2026-12-06)
 
 ### Added

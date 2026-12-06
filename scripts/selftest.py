@@ -173,6 +173,10 @@ def main() -> int:
         action = "tehdarthvid/suna-standards/.github/actions/standards-check@"
         pinned = (Path(tmp) / "public-personal" / workflow).read_text()
         expect(f"{action}v{version}\n" in pinned, f"release tag pins to standards-check@v{version}")
+        doc = "https://github.com/tehdarthvid/suna-standards/blob/{}/docs/registry.md\n"
+        manifest_file = ".standards/manifest.yaml"
+        linked = (Path(tmp) / "public-personal" / manifest_file).read_text()
+        expect(doc.format(f"v{version}") in linked, f"release tag links registry doc at v{version}")
         sources = {
             "untagged commit": source_clone(Path(tmp), "source-untagged"),
             "commit after a tag": source_clone(Path(tmp), "source-after-tag", tag=f"v{version}", commits_after_tag=1),
@@ -184,6 +188,7 @@ def main() -> int:
             pin = (dest / workflow).read_text()
             expect(f"{action}main\n" in pin,
                    f"{label} pins to standards-check@main ({[l for l in commit.splitlines() if '_commit' in l]})")
+            expect(doc.format("main") in (dest / manifest_file).read_text(), f"{label} links registry doc at main")
 
         print("negative cases")
         dest = Path(tmp) / "public-personal"
