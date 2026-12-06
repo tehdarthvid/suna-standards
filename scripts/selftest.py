@@ -2,7 +2,7 @@
 """Self-test for the standards repo. Run before every merge; CI runs it too.
 
 1. VERSION matches the plugin version; manifests are valid JSON.
-2. Rule ids are unique and well formed.
+2. Rule ids are unique and well formed. The registry schema follows copier.yml and its doc.
 3. The Copier template renders for several answer sets, and the check passes on each.
 4. The check catches a local edit, an unknown waiver and an expired waiver.
 """
@@ -10,11 +10,14 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -29,7 +32,8 @@ def expect(condition: bool, message: str) -> None:
         FAILURES.append(message)
 
 
-GIT_ID = ["-c", "user.name=selftest", "-c", "user.email=selftest@invalid", "-c", "commit.gpgsign=false"]
+GIT_ID = ["-c", "user.name=selftest", "-c", "user.email=selftest@invalid", "-c", "commit.gpgsign=false",
+          "-c", "tag.gpgsign=false"]
 
 
 def source_clone(tmp: Path, name: str, tag: str | None = None, commits_after_tag: int = 0) -> Path:
@@ -60,6 +64,42 @@ def render(src: Path, ref: str, dest: Path, **answers) -> None:
                     str(src), str(dest)], check=True)
 
 
+def check_registry_schema() -> None:
+    """The registry schema parses, its enums follow copier.yml, and the doc's example fits it."""
+    schema = json.loads((ROOT / "schemas/registry.schema.json").read_text())
+    entry = schema["$defs"]["entry"]
+    props = entry["properties"]
+    expect(sorted(entry["required"]) == sorted(props), "every registry field is required")
+    copier = yaml.safe_load((ROOT / "copier.yml").read_text())
+    for field, question in (("visibility", "visibility"), ("confidentiality", "confidentiality"),
+                            ("stacks", "stacks")):
+        allowed = props[field]["items"]["enum"] if field == "stacks" else props[field]["enum"]
+        choices = list(copier[question]["choices"].values())
+        expect(sorted(allowed) == sorted(choices), f"registry {field} values match copier.yml: {allowed}")
+
+    doc = (ROOT / "docs/registry.md").read_text()
+    block = re.search(r"```yaml\n(.*?)```", doc, re.S)
+    expect(block is not None, "docs/registry.md has a YAML example")
+    if block is None:
+        return
+    # YAML 1.2 (the editors' parser) reads an unquoted date as a string; PyYAML reads a date.
+    example = yaml.safe_load(block.group(1).replace("onboarded: ", "onboarded: !!str "))
+    expect(isinstance(example, list) and len(example) > 0, "registry example is a non-empty list")
+    for item in example or []:
+        expect(sorted(item) == sorted(props), f"example entry has exactly the schema's fields: {sorted(item)}")
+        for key, value in item.items():
+            spec = props.get(key, {})
+            ok = {
+                "string": isinstance(value, str), "boolean": isinstance(value, bool),
+                "array": isinstance(value, list),
+            }.get(spec.get("type"), True)
+            ok = ok and ("enum" not in spec or value in spec["enum"])
+            ok = ok and ("pattern" not in spec or re.fullmatch(spec["pattern"], value) is not None)
+            if spec.get("type") == "array":
+                ok = ok and all(v in spec["items"]["enum"] for v in value)
+            expect(ok, f"example {key}: {value!r} fits the schema")
+
+
 def main() -> int:
     version = (ROOT / "VERSION").read_text().strip()
     plugin = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
@@ -75,6 +115,9 @@ def main() -> int:
             expect(rule_id not in seen, f"{rule_id} unique ({path.name})")
             seen[rule_id] = path.name
     expect(len(seen) > 0, f"{len(seen)} rule ids found")
+
+    print("registry schema")
+    check_registry_schema()
 
     if shutil.which("copier") is None:
         print("copier not installed; skipping render tests")

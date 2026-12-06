@@ -29,6 +29,7 @@ The Obsidian vault is optional in this flow: it records the reasoning behind a c
 | `template/.standards/rules/` | **The shared rules themselves**, one file per tier, plus a generated index (`README.md`). Copier writes them into every project | Yes |
 | `copier.yml`, `template/` | Copier template: rules, `.standards/` skeleton, CI caller, `SECURITY.md`, `CONTRIBUTING.md`, PR template, `CLAUDE.md` skeleton (AI-assisted projects only) | Yes |
 | `scripts/` | The check logic. Skills and CI are thin wrappers that call it | Yes |
+| `schemas/`, `docs/` | Formats other repos depend on: the bboard registry entry ([docs/registry.md](docs/registry.md)) | Yes |
 | `.github/actions/standards-check/` | Composite action that runs `scripts/` at the pinned tag | GitHub-specific |
 | `.claude-plugin/`, `skills/` | Claude Code marketplace and plugin. The repo root is the plugin, so skills can call `scripts/` and read `template/` via `${CLAUDE_PLUGIN_ROOT}` | No (packaging only) |
 | `AGENTS.md`, `CLAUDE.md` | How to work on **this** repo (not the shared rules) | Yes / No |
@@ -49,7 +50,7 @@ Trade-off: Claude Code's path-scoped rules (`paths:` frontmatter) only work in `
 
 | Skill | Runs in | Does |
 |---|---|---|
-| `/standards:onboard` | a project | Runs `copier copy`, fills `.standards/manifest.yaml`, prints the registry entry to add to `suna-bboard` |
+| `/standards:onboard` | a project | Runs `copier copy`, fills `.standards/manifest.yaml`, prints the registry entry to add to `suna-bboard` ([format](docs/registry.md)) |
 | `/standards:propose-standard` | a project | Drafts the change and an ADR stub, states the tier; opens the PR here or files it in `suna-bboard`, by visibility |
 | `/standards:align` | a project or `suna-bboard` | Runs the check, explains drift, expired waivers and stale assessments, offers `copier update` |
 
@@ -132,7 +133,7 @@ Repos for a class of projects share a prefix: `suna-` for personal projects (`su
 | Repo | Visibility | Role |
 |---|---|---|
 | `suna-standards` | Public | This repo: rules, method, checks, templates, plugin (marketplace `suna`, plugin `standards`) |
-| `suna-bboard` | Private | `registry.yaml`, `proposals/` (scrub gate), `rollup/`, sensitive campaign records, initiative plans, private skills; the scheduled `/align` runs here |
+| `suna-bboard` | Private | `registry.yaml` ([format](docs/registry.md)), `proposals/` (scrub gate), `rollup/`, sensitive campaign records, initiative plans, private skills; the scheduled `/align` runs here |
 | Obsidian vault | Private | Thinking and reasoning; also a consumer and the first canary |
 | Projects | Mixed | Consumers. Each describes itself in `.standards/manifest.yaml` |
 | `~/.claude/` (dotfiles) | Private | Personal defaults on each machine. Does **not** reach cloud sessions |
