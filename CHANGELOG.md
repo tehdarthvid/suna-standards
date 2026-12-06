@@ -6,6 +6,7 @@ All notable changes are listed here. Versions follow semver as defined in `READM
 
 ### Fixed
 - Template: `.claude/settings.json` no longer lists `Write(...)` rules. Claude Code warns at startup that they never match (`Edit(...)` rules already cover the Write tool), once per rule, in every generated project, for both the `deny` and `ask` variants. Projects generated earlier keep their copy (Copier keeps the file once it exists); they can delete the five `Write(...)` lines by hand.
+- This repo: `.claude/settings.json` no longer lists `Write(...)` deny rules, for the same reason (Claude Code warns they never match; the `Edit(...)` rules already cover the Write tool).
 
 ## 0.1.0 (2026-12-05)
 
