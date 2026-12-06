@@ -7,6 +7,10 @@ All notable changes are listed here. Versions follow semver as defined in `READM
 ### Changed
 - This repo's release workflow checks that the tag is signed by the owner (allowed signer in the `release` environment) before moving `stable`, and pushes `stable` with a deploy key, the only bypass on the `stable` ruleset (ADR-0005, accepted 2026-12-06). A ruleset bypass for GitHub Actions is not possible on a personal-account repository, and the admin bypass also lets an agent token through.
 
+### Fixed
+- `/standards:propose-standard` routed on `propose_via: suna-bboard`, but the template and the check write `bboard`, so proposals from private and client projects did not go to the bboard inbox. The skill now routes on `bboard` and treats a missing or unknown value as `bboard`. `selftest.py` checks that the skill has a route for each value the template writes.
+- `/standards:propose-standard` and the README said the bboard session sends a scrubbed proposal upstream, which its private-only token cannot do (ADR-0003). They now say the owner carries the clean text to a session in this repo, which opens the PR.
+
 ## 0.1.0 (2026-12-06)
 
 First release. Changed and Removed list what differs from `main` as the canary saw it before the release.

@@ -10,7 +10,7 @@ Data flows one way (think Flux):
 
 1. **Draft in a project.** A learning usually surfaces while working on a specific project. That project's session drafts the change and its rationale with `/standards:propose-standard`.
    - Public project: the PR opens here directly.
-   - Private or client project: the draft goes to the private `suna-bboard` repo first (`proposals/inbox/`), is scrubbed of project context there, and only the clean version comes here. This repo is public.
+   - Private or client project: the draft goes to the private `suna-bboard` repo first (`proposals/inbox/`), is scrubbed of project context there, and only the clean version comes here. No agent session holds credentials on both sides (ADR-0003), so I carry the clean text across myself: I give it to a session in this repo, which opens the PR. This repo is public.
 2. **Reconcile here.** A session in this repo checks the proposal against the rest of the standard (overlaps, conflicts, related rules that need the same change), tests it on the canary, then merges and tags a release.
 3. **Roll out.** Every project, including the one that proposed it, picks up the release:
    - Rules and shared files: `copier update` (writes `.standards/rules/`, the rest of `.standards/`, the CI caller)

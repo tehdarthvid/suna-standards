@@ -29,9 +29,9 @@ Remove everything specific to this project: names, paths, hostnames, client or c
 Read `propose_via` in `.standards/manifest.yaml`:
 
 - **`standards`** (public, personal projects): open a PR on `tehdarthvid/suna-standards` on a branch `proposal/<id>`, with the rule change, the CHANGELOG line under "Unreleased", and the ADR stub. The PR body states tier, why and semver impact.
-- **`suna-bboard`** (private and client projects): do **not** open anything on the public repo. Write the scrubbed draft as `proposals/inbox/<YYYY-MM-DD>-<id>.md` in the private `suna-bboard` repo if this session can reach it; otherwise print it for the user to paste there. The bboard session reviews it and sends it upstream.
+- **`bboard`** (private and client projects): do **not** open anything on the public repo. Write the scrubbed draft as `proposals/inbox/<YYYY-MM-DD>-<id>.md` in the private `suna-bboard` repo if this session can reach it; otherwise print it for the user to paste there. A bboard session reviews it and checks the scrub again, but cannot open anything here: its token is scoped to private repos (ADR-0003). The owner carries the clean text across, by giving it to a session in `suna-standards`, which opens the PR. Do not shortcut this with a credential for the public repo, from this session or the bboard session.
 
-If `propose_via` is missing, treat it as `suna-bboard`.
+If `propose_via` is missing or has any other value, treat it as `bboard`.
 
 ## 4. Do not
 
