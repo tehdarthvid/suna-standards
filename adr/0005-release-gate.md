@@ -1,6 +1,6 @@
 # ADR-0005: Release gate: signed tag checked in CI, deploy key moves `stable`
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-06
 - Tier: n/a
 - Semver impact: none (this repo's release process; nothing changes for projects)
