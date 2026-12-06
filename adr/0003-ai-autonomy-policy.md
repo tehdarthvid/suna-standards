@@ -13,7 +13,7 @@ Constraints:
 
 - AI acts under the owner's GitHub identity. GitHub cannot tell an AI action from the owner's, so a ruleset that stops the AI also stops the owner.
 - GitHub Free enforces rulesets on public repositories only. On private repositories, protection is habit.
-- A `suna-standards` release moves `stable`. The plugin channel auto-updates on every machine, and consumers pin release tags, so a release reaches everything. Tags are signed with a key that needs the owner's approval in Bitwarden.
+- A `suna-standards` release moves `stable`. The plugin channel auto-updates on every machine, and consumers pin release tags, so a release reaches everything. Tags are signed with a key that needs the owner's approval for each use.
 - `main` of `suna-standards` is public and feeds the canary (`standards-check@main`, `--plugin-dir`). Content pushed to any public branch or PR is public immediately and cannot be fully withdrawn, even after deletion.
 - Claude Code deny rules apply in every mode. Auto mode is a research preview, and an onboarding run in auto mode wrote `.claude/settings.json` without asking.
 - Untrusted inputs reach agents: vault content, web pages, the proposals inbox.

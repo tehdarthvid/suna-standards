@@ -163,8 +163,10 @@ ADR-0003 is the floor; this table lists what each kind of repo adds on top.
 ## Releasing
 
 1. Update `VERSION`, `.claude-plugin/plugin.json` and `CHANGELOG.md` in one PR. CI checks the two versions match.
-2. Merge, then tag: `git tag -s vX.Y.Z && git push origin vX.Y.Z`.
+2. Merge, then tag: `git tag -s vX.Y.Z && git push origin vX.Y.Z`. The tag is signed with an SSH key that is registered on GitHub as a signing key and asks the owner to approve each use; an agent can reach the key but must not be able to use it unnoticed. Check with `git tag -v` before pushing.
 3. The `release` workflow (environment `release`) checks the tag's signature, `VERSION` and that it is on `main`, then fast-forwards `stable` with the release deploy key.
+
+If the signing key changes, update the `release` environment's `RELEASE_ALLOWED_SIGNERS` (`release <public key>`) before the next release; otherwise the workflow refuses the tag.
 
 Semver for rules: **major** = a rule removed, or made stricter in a way that can fail CI; **minor** = a new rule or skill; **patch** = wording that changes no behaviour.
 
