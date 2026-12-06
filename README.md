@@ -2,7 +2,7 @@
 
 The single source of truth for practices shared across my personal projects (the `suna-` class): rules, CI checks, common repo files, and Claude Code skills. The rules and checks work for projects with or without an AI agent. Projects **pull** released versions from here; nothing is copied by hand.
 
-> Status: version 0.2.0. See `CHANGELOG.md`.
+> Status: version 0.2.1. See `CHANGELOG.md`.
 
 ## How it works
 
