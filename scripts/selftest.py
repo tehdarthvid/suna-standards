@@ -97,6 +97,7 @@ def main() -> int:
         if untracked.strip():
             print("  note untracked files are not tested; `git add -N` them first")
         src = source_clone(Path(tmp), "source", tag=f"v{version}")
+        propose_skill = (ROOT / "skills/propose-standard/SKILL.md").read_text()
         for name, answers in cases.items():
             print(f"render {name}")
             dest = Path(tmp) / name
@@ -122,6 +123,7 @@ def main() -> int:
             imports = sorted(l[1:] for l in index.splitlines() if l.startswith("@"))
             expect(imports == [r for r in rules if r != "README.md"], f"index imports every rule file: {imports}")
             expect(f"propose_via: {expected_via}" in manifest, f"propose_via {expected_via}")
+            expect(f"- **`{expected_via}`**" in propose_skill, f"propose-standard routes propose_via {expected_via}")
 
         print("CI pin")
         workflow = ".github/workflows/standards.yml"
