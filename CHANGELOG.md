@@ -2,10 +2,10 @@
 
 All notable changes are listed here. Versions follow semver as defined in `README.md` ("Releasing").
 
-## Unreleased
+## 0.2.0 (2026-12-06)
 
 ### Added
-- `schemas/registry.schema.json` and `docs/registry.md`: the bboard registry entry format as a JSON Schema, with field descriptions and an example (ADR-0006). `selftest.py` checks its allowed values against `copier.yml` and the example against the schema.
+- `schemas/registry.schema.json` and `docs/registry.md`: the bboard registry entry format as a JSON Schema, with field descriptions and an example (ADR-0006, accepted 2026-12-06). `selftest.py` checks its allowed values against `copier.yml` and the example against the schema.
 
 ### Changed
 - This repo's release workflow checks that the tag is signed by the owner (allowed signer in the `release` environment) before moving `stable`, and pushes `stable` with a deploy key, the only bypass on the `stable` ruleset (ADR-0005, accepted 2026-12-06). A ruleset bypass for GitHub Actions is not possible on a personal-account repository, and the admin bypass also lets an agent token through.

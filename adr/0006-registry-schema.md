@@ -1,6 +1,6 @@
 # ADR-0006: The registry entry format is a published schema
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-06
 - Tier: n/a
 - Semver impact: minor (adds a published format; no rule changes, nothing new fails in projects)
