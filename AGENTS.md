@@ -16,12 +16,13 @@ Hard limits:
 
 ## Rules for any agent working here
 
-- Nothing secret, private, client-specific or project-specific is ever committed here. That includes assessment results, project names of private repos, hostnames, and anything copied from a proposal before it was scrubbed. If a change needs such context, stop and say so.
+- Nothing secret, private, client-specific or project-specific is ever committed here. That includes assessment results, project names of private repos, hostnames, the owner's machine setup (key, vault or credential item names, key fingerprints, usernames, local paths, shell or wrapper details), and anything copied from a proposal before it was scrubbed. If a change needs such context, stop and say so.
 - Every change goes through a pull request, merged by squash (the only method allowed) once CI is green.
 - A change to a rule states its tier (core, stack, optional) and its rule id. New ids are never reused; a removed rule's id stays retired.
 - Keep `template/.standards/rules/core.md` short: it loads into every session of every project. Prefer a stack rule, an optional rule or a skill.
 - Check logic lives in `scripts/`. Skills and the CI action only call it.
 - Before proposing a merge, run `python3 scripts/selftest.py`. It validates the manifests, renders the template into a temporary folder and runs the check against it.
+- When handing the owner a release, include a ready tag message file in the format under README "Releasing" and the `git tag -s`, `git tag -v` and `git push` commands that use it.
 - A change that is not wording-only needs an ADR in `adr/` (copy `adr/0000-template.md`) and a `CHANGELOG.md` entry under "Unreleased". A bug fix needs only the `CHANGELOG.md` entry.
 
 ## Reconciling a proposal
