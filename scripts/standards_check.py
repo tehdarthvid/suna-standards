@@ -8,6 +8,8 @@ Checks:
   loader       AI-assisted projects: CLAUDE.md or AGENTS.md imports .standards/rules/README.md
   waivers      reason and expiry present, rule id known, not expired (warn 30 days before)
   assessments  next_review dates that have passed
+  agent-config AI-assisted projects: .claude/settings.json still has the template's rules on agent config
+               (warn only for now; ADR-0007)
 
 Exit code: 1 if any error, else 0. `--report-only` always exits 0.
 Output: text (default) or JSON (`--format json`) for /standards:align and the suna-bboard rollup.
@@ -31,6 +33,9 @@ except ImportError:  # pragma: no cover
 STANDARDS_ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE_RULES = STANDARDS_ROOT / "template" / ".standards" / "rules"
 RULES_DIR = Path(".standards") / "rules"
+SETTINGS_TEMPLATE = STANDARDS_ROOT / "template" / "{% if ai_assisted %}.claude{% endif %}" / "settings.json.jinja"
+SETTINGS_FILE = Path(".claude") / "settings.json"
+PERMISSION_RULE = re.compile(r'"((?:Edit|Write|Read|Bash)\([^"]*\))"')
 INDEX = "README.md"  # generated index; rendered from README.md.jinja
 LOADER_LINE = "@.standards/rules/README.md"
 LOADER_FILES = ("CLAUDE.md", ".claude/CLAUDE.md", "AGENTS.md")
@@ -201,6 +206,40 @@ def check_assessments(repo: Path, report: Report, today: dt.date) -> None:
             report.add("warn", "assessments", f"{path.name}: review was due {due}.", topic=data.get("topic"))
 
 
+def expected_agent_config_rules() -> list[str]:
+    """The permission rules on agent config that the template writes into .claude/settings.json."""
+    return PERMISSION_RULE.findall(SETTINGS_TEMPLATE.read_text(encoding="utf-8"))
+
+
+def check_agent_config(repo: Path, report: Report, manifest: dict) -> None:
+    """The template's deny (client: ask) rules on agent config are still in .claude/settings.json.
+
+    These rules hold only in local Claude Code sessions; cloud sessions do not apply them. CI is
+    what sees a PR that drops them, wherever it came from. Warn only for now (ADR-0007).
+    """
+    if manifest.get("ai_assisted") is False:
+        return
+    key = "ask" if manifest.get("confidentiality") == "client" else "deny"
+    path = repo / SETTINGS_FILE
+    if not path.exists():
+        report.add("warn", "agent-config",
+                   f"Missing {SETTINGS_FILE}, so nothing stops a local agent session from editing its own "
+                   "configuration. Run `copier update`.")
+        return
+    try:
+        settings = json.loads(path.read_text(encoding="utf-8"))
+        rules = settings.get("permissions", {}).get(key, [])
+    except (json.JSONDecodeError, AttributeError) as exc:
+        report.add("warn", "agent-config", f"{SETTINGS_FILE} is not valid settings JSON: {exc}")
+        return
+    missing = [rule for rule in expected_agent_config_rules() if rule not in rules]
+    if missing:
+        report.add("warn", "agent-config",
+                   f"{SETTINGS_FILE} lacks the shared `{key}` rules on agent config: {', '.join(missing)}. "
+                   "Restore them (`copier update` writes them), or ask the owner why they were removed.",
+                   missing=missing)
+
+
 def run(repo: Path, today: dt.date) -> dict:
     report = Report()
     manifest = check_manifest(repo, report)
@@ -209,6 +248,7 @@ def run(repo: Path, today: dt.date) -> dict:
     check_loader(repo, report, manifest)
     check_waivers(repo, report, today)
     check_assessments(repo, report, today)
+    check_agent_config(repo, report, manifest)
     return {
         "project": manifest.get("name"),
         "checked_on": str(today),
