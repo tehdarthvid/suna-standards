@@ -4,7 +4,8 @@
 1. VERSION matches the plugin version; manifests are valid JSON.
 2. Rule ids are unique and well formed. The registry schema follows copier.yml and its doc.
 3. The Copier template renders for several answer sets, and the check passes on each.
-4. The check catches a local edit, an unknown waiver and an expired waiver.
+4. The check catches a local edit, an unknown waiver and an expired waiver, a missing loader import,
+   and missing rules on agent config.
 """
 from __future__ import annotations
 
@@ -207,6 +208,17 @@ def main() -> int:
         claude_md.write_text(claude_md.read_text().replace("@.standards/rules/README.md", "`@.standards/rules/README.md`"))
         checks = [(f["level"], f["check"]) for f in standards_check.run(dest, today)["findings"]]
         expect(("error", "loader") in checks, "missing loader import detected")
+        expect(len(standards_check.expected_agent_config_rules()) >= 5, "agent-config rules read from the template")
+        settings = dest / ".claude/settings.json"
+        data = json.loads(settings.read_text())
+        data["permissions"]["deny"] = data["permissions"]["deny"][1:]
+        settings.write_text(json.dumps(data))
+        checks = [(f["level"], f["check"]) for f in standards_check.run(dest, today)["findings"]]
+        expect(("warn", "agent-config") in checks, "dropped deny rule on agent config warns")
+        expect(("error", "agent-config") not in checks, "agent-config does not fail yet (ADR-0007)")
+        settings.unlink()
+        checks = [(f["level"], f["check"]) for f in standards_check.run(dest, today)["findings"]]
+        expect(("warn", "agent-config") in checks, "missing .claude/settings.json warns")
 
     print(f"{len(FAILURES)} failure(s)")
     return 1 if FAILURES else 0

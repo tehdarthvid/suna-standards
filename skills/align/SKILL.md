@@ -17,6 +17,7 @@ The checker is `${CLAUDE_PLUGIN_ROOT}/scripts/standards_check.py`. It needs Pyth
    - **waivers**: expired or expiring. Ask whether to renew (new reason and date), fix, or drop.
    - **assessments**: review overdue. Offer to re-run the assessment.
    - **loader**: the project's `CLAUDE.md`/`AGENTS.md` does not import `.standards/rules/README.md`, so Claude never sees the shared rules. Offer to add the line.
+   - **agent-config**: `.claude/settings.json` is missing or lacks the shared rules on agent config. Show which rules are missing and ask the owner whether to restore them with `copier update`. Do not edit `.claude/settings.json` yourself: agent config is the owner's to change.
    - **manifest**: fix with the user.
 3. The checker's version is the plugin's version, which follows the `stable` channel. If the project is ahead of it, say so; the plugin may not have updated yet.
 
