@@ -2,6 +2,8 @@
 
 The single source of truth for practices shared across my personal projects (the `suna-` class): rules, CI checks, common repo files, and Claude Code skills. The rules and checks work for projects with or without an AI agent. Projects **pull** released versions from here; nothing is copied by hand.
 
+**Rules** here are written practices for everyone who changes a project, people and AI agents alike. Claude Code loads them into every session automatically; people and other agents find them through `CONTRIBUTING.md` ([How the rules load](#how-the-rules-load)). **Checks** are scripts that enforce some of the rules in CI, so they apply to every pull request, whoever wrote it.
+
 > Status: version 0.2.1. See `CHANGELOG.md`.
 
 ## What onboarding gives a project
@@ -10,7 +12,7 @@ The main goal is one set of standards across all my projects, kept in step by re
 
 | Level | Adds | Main limit |
 |---|---|---|
-| **Every project** | Shared rules and files, and a way upstream | Guidance only |
+| **Every project** | Shared rules and files, and a way upstream | Nothing enforces the rules yet |
 | **+ GitHub CI** | A check on every pull request | Does not block merges on private Free repos |
 | **+ Claude Code, any session** | Rules load into every session | Cloud sessions skip repo permission rules |
 | **+ local Claude Code** | Deny rules on agent config, and skills | Deny rules do not cover Bash |
@@ -25,7 +27,7 @@ For people, any agent and any host.
 - **Waivers:** a rule a project cannot follow is recorded with a reason and an expiry instead of being ignored.
 - **A manifest** that describes the project (visibility, stacks, AI use).
 - **Campaigns (planned):** one question, such as post-quantum readiness, answered for every project.
-- **Limit:** guidance only. Nothing stops a change that breaks a rule.
+- **Limit:** nothing enforces the rules at this level. People and agents follow them by choice, and nothing stops a change that breaks one.
 
 ### + GitHub CI
 
