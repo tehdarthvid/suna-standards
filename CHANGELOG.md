@@ -12,6 +12,7 @@ All notable changes are listed here. Versions follow semver as defined in `READM
 ### Changed
 - `core.no-local-edits` lists the new guard workflow as generated.
 - README: a new "What onboarding gives a project" section sums up what every onboarded project gets and what CI, Claude Code and local sessions add, with each level's limits. It corrects the claim that agent-config deny rules hold everywhere: cloud sessions do not apply them (tested 2026-12-07, recorded in ADR-0003). The template's `CONTRIBUTING.md` points to the new section.
+- README: tables split into short verdict cells with numbered notes; a new section, "The private half: bboard", describes the private counterpart repo; two Mermaid diagrams show the repo split and how a change travels. Wording fixes: the scheduled `/align` is planned, not running, and the README no longer describes any machine setup.
 - README Releasing: tag from a message file and read `git tag -v` output; signing setup; token renewal check. ADR-0005 records that the release environment has no admin bypass.
 
 ## 0.2.1 (2026-12-06)

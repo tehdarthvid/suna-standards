@@ -8,24 +8,113 @@ The single source of truth for practices shared across my personal projects (the
 
 The main goal is one set of standards across all my projects, kept in step by releases instead of copying. What else a project gets depends on its setup. Each level below adds to the ones above it.
 
-| Level | What it adds | Limits |
+| Level | Adds | Main limit |
 |---|---|---|
-| **Every onboarded project** (people, any agent, any host) | The shared rules as plain files in `.standards/rules/`, at the same version everywhere, moved by a `copier update` pull request. Shared repo files (`SECURITY.md`, `CONTRIBUTING.md`, PR template). A way back upstream: a learning in one project becomes a proposal here, then a release for all. Waivers: a rule a project cannot follow is recorded with a reason and an expiry instead of being ignored. A manifest that describes the project (visibility, stacks, AI use). Campaigns (planned): one question, such as post-quantum readiness, answered for every project | Guidance only: nothing stops a change that breaks a rule |
-| **+ GitHub CI** | **Enforcement.** The `standards-check` action runs on every pull request, wherever it came from (a local session, a cloud session, a person). Local edits to shared files, a missing rules import and expired waivers fail it | On a private repo on GitHub Free, a failing check does not block the merge (rulesets need GitHub Pro). Local-only repos have no CI: run `/standards:align` instead |
-| **+ Claude Code, any session** (local or cloud) | The rules load into every session automatically, through the import line in `CLAUDE.md` | Cloud sessions do not apply the repo's permission rules (tested 2026-12-07), so there PR review and CI are the only guard. They act on GitHub through the Claude GitHub App, whose installation decides what they can reach |
-| **+ local Claude Code** | The repo's deny rules on agent configuration are enforced for the Edit and Write tools. With the plugin installed, skills: `/standards:align` explains drift and offers the update, `/standards:propose-standard` drafts a change upstream, `/standards:onboard` sets up a new project | Deny rules do not cover Bash; they are guards, not walls (ADR-0003). Skills do not reach cloud sessions yet (open decision in [Where each piece reaches](#where-each-piece-reaches)) |
+| **Every project** | Shared rules and files, and a way upstream | Guidance only |
+| **+ GitHub CI** | A check on every pull request | Does not block merges on private Free repos |
+| **+ Claude Code, any session** | Rules load into every session | Cloud sessions skip repo permission rules |
+| **+ local Claude Code** | Deny rules on agent config, and skills | Deny rules do not cover Bash |
+
+### Every project
+
+For people, any agent and any host.
+
+- **Shared rules** as plain files in `.standards/rules/`, at the same version everywhere, moved by a `copier update` pull request.
+- **Shared repo files:** `SECURITY.md`, `CONTRIBUTING.md`, the PR template.
+- **A way upstream:** a learning in one project becomes a proposal here, then a release for all.
+- **Waivers:** a rule a project cannot follow is recorded with a reason and an expiry instead of being ignored.
+- **A manifest** that describes the project (visibility, stacks, AI use).
+- **Campaigns (planned):** one question, such as post-quantum readiness, answered for every project.
+- **Limit:** guidance only. Nothing stops a change that breaks a rule.
+
+### + GitHub CI
+
+- **Enforcement:** the `standards-check` action runs on every pull request, wherever it came from (a local session, a cloud session, a person).
+- Local edits to shared files, a missing rules import and expired waivers fail it.
+- **Limit:** private repos on GitHub Free cannot use rulesets, so there a failing check does not block the merge.
+- **Limit:** local-only repos have no CI. Run `/standards:align` instead.
+
+### + Claude Code, any session
+
+Local or cloud.
+
+- The rules load into every session automatically, through the import line in `CLAUDE.md`.
+- **Limit:** cloud sessions do not apply the repo's permission rules (tested 2026-12-07), so there PR review and CI are the only guard.
+- Cloud sessions act on GitHub through the Claude GitHub App, whose installation decides what they can reach.
+
+### + local Claude Code
+
+- The repo's deny rules on agent configuration are enforced for the Edit and Write tools.
+- With the plugin installed, skills: `/standards:align` explains drift and offers the update, `/standards:propose-standard` drafts a change upstream, `/standards:onboard` sets up a new project.
+- **Limit:** deny rules do not cover Bash. They are guards, not walls (ADR-0003).
+- **Limit:** skills do not reach cloud sessions yet (open decision in [Where each piece reaches](#where-each-piece-reaches)).
 
 Onboarding does not set up credentials. Scoped agent tokens and signing keys are set up per machine, outside any repo, so the safety they give comes from that setup, not from the standard.
 
 The rest of this README is the detail: how a change travels, what lives where, and how releases work.
 
+## The private half: bboard
+
+This repo is one half of a pair. The other half is the private repo `suna-bboard` ("bboard"). It is not linked from here and is not publicly readable, so this section is its public description.
+
+The split: anything safe to publish (the method) lives here. Anything that names or describes a specific project, client, machine or weakness lives in bboard.
+
+| bboard holds | Why not here |
+|---|---|
+| **Project registry** ([format](docs/registry.md)) | It lists private and client projects |
+| **Proposals inbox** | Drafts carry private context until scrubbed |
+| **Campaign rollups and sensitive records** | A list of what is weak maps weak points |
+| **Initiative plans and ops notes** | Steps outside any repo, and machine setup |
+| **Current status and decision log** | Working state [1] |
+
+1. The ADRs here decide the standard; bboard's log decides how it is run.
+
+How the two relate:
+
+- bboard consumes releases like any other project.
+- Nothing moves from bboard to here except proposal text that the owner scrubbed and carried across.
+- No credential reaches both ([ADR-0003](adr/0003-ai-autonomy-policy.md)).
+- The only formal contract between them is the registry schema in `schemas/` ([docs/registry.md](docs/registry.md)).
+- A scheduled `/standards:align` across all projects is planned to run from bboard.
+
+```mermaid
+flowchart LR
+  subgraph pub["suna-standards (public)"]
+    method["Rules, checks, template, plugin"]
+    schema["Registry schema"]
+  end
+  subgraph priv["bboard (private)"]
+    registry["Project registry"]
+    inbox["Proposals inbox"]
+    held["Rollups, sensitive records, plans, log"]
+  end
+  method -->|"releases, as for any project"| priv
+  schema -.->|"defines the format of"| registry
+  inbox -->|"scrubbed text, carried by the owner"| method
+```
+
+Any private repo with this layout can play the same role.
+
 ## How a change travels
 
 Data flows one way (think Flux):
 
+```mermaid
+flowchart LR
+  onboard["Onboard a project"] --> work["Work in the project"]
+  work --> propose["Propose a change"]
+  propose -->|"public project"| pr["Pull request here"]
+  propose -->|"private project"| scrub["bboard inbox, scrubbed by the owner"]
+  scrub --> pr
+  pr --> land["Reconcile and merge"]
+  land --> release["Owner releases a signed tag"]
+  release --> cascade["copier update PRs and the stable plugin"]
+  cascade --> work
+```
+
 1. **Draft in a project.** A learning usually surfaces while working on a specific project. That project's session drafts the change and its rationale with `/standards:propose-standard`.
    - Public project: the PR opens here directly.
-   - Private or client project: the draft goes to the private `suna-bboard` repo first (`proposals/inbox/`), is scrubbed of project context there, and only the clean version comes here. No agent session holds credentials on both sides (ADR-0003), so I carry the clean text across myself: I give it to a session in this repo, which opens the PR. This repo is public.
+   - Private or client project: the draft goes to the private [bboard](#the-private-half-bboard) repo first (`proposals/inbox/`), is scrubbed of project context there, and only the clean version comes here. No agent session holds credentials on both sides (ADR-0003), so I carry the clean text across myself: I give it to a session in this repo, which opens the PR. This repo is public.
 2. **Reconcile here.** A session in this repo checks the proposal against the rest of the standard (overlaps, conflicts, related rules that need the same change), tests it on the canary, then merges and tags a release.
 3. **Roll out.** Every project, including the one that proposed it, picks up the release:
    - Rules and shared files: `copier update` (writes `.standards/rules/`, the rest of `.standards/`, the CI caller)
@@ -44,7 +133,7 @@ The Obsidian vault is optional in this flow: it records the reasoning behind a c
 | `template/.standards/rules/` | **The shared rules themselves**, one file per tier, plus a generated index (`README.md`). Copier writes them into every project | Yes |
 | `copier.yml`, `template/` | Copier template: rules, `.standards/` skeleton, CI caller, `SECURITY.md`, `CONTRIBUTING.md`, PR template, `CLAUDE.md` skeleton (AI-assisted projects only) | Yes |
 | `scripts/` | The check logic. Skills and CI are thin wrappers that call it | Yes |
-| `schemas/`, `docs/` | Formats other repos depend on: the bboard registry entry ([docs/registry.md](docs/registry.md)) | Yes |
+| `schemas/`, `docs/` | Formats other repos depend on: the [bboard](#the-private-half-bboard) registry entry ([docs/registry.md](docs/registry.md)) | Yes |
 | `.github/actions/` | Composite actions that run `scripts/` at the pinned tag: `standards-check`, `no-session-links` | GitHub-specific |
 | `.claude-plugin/`, `skills/` | Claude Code marketplace and plugin. The repo root is the plugin, so skills can call `scripts/` and read `template/` via `${CLAUDE_PLUGIN_ROOT}` | No (packaging only) |
 | `AGENTS.md`, `CLAUDE.md` | How to work on **this** repo (not the shared rules) | Yes / No |
@@ -65,9 +154,9 @@ Trade-off: Claude Code's path-scoped rules (`paths:` frontmatter) only work in `
 
 | Skill | Runs in | Does |
 |---|---|---|
-| `/standards:onboard` | a project | Runs `copier copy`, fills `.standards/manifest.yaml`, prints the registry entry to add to `suna-bboard` ([format](docs/registry.md)) |
-| `/standards:propose-standard` | a project | Drafts the change and an ADR stub, states the tier; opens the PR here or files it in `suna-bboard`, by visibility |
-| `/standards:align` | a project or `suna-bboard` | Runs the check, explains drift, expired waivers and stale assessments, offers `copier update` |
+| `/standards:onboard` | a project | Runs `copier copy`, fills `.standards/manifest.yaml`, prints the registry entry to add to [bboard](#the-private-half-bboard) ([format](docs/registry.md)) |
+| `/standards:propose-standard` | a project | Drafts the change and an ADR stub, states the tier; opens the PR here or files it in [bboard](#the-private-half-bboard), by visibility |
+| `/standards:align` | a project or [bboard](#the-private-half-bboard) | Runs the check, explains drift, expired waivers and stale assessments, offers `copier update` |
 
 Planned, built when needed the second time: `/reconcile` (this repo), `/assess <topic>` (campaigns).
 
@@ -114,7 +203,7 @@ Bigger cross-project changes run as an initiative: one ADR moving through five s
 4. **Rollout:** release the standard; a migration campaign tracks each project (not started, migrated, waived).
 5. **Enforced:** campaign closed; the check enforces the rule like any other.
 
-Steps outside any repo (a secrets manager, scoped tokens) live in the initiative's plan in `suna-bboard`.
+Steps outside any repo (a secrets manager, scoped tokens) live in the initiative's plan in [bboard](#the-private-half-bboard).
 
 ## Channels
 
@@ -129,26 +218,33 @@ Rules and CI need no channel: projects move only when a `copier update` PR is me
 
 ## Where each piece reaches
 
-| Surface | Rules (`.standards/rules/`) | CI check | Skills (plugin) | Deny rules on agent config |
+| Surface | Rules | CI check | Skills | Agent-config deny rules |
 |---|---|---|---|---|
-| Local Claude Code (Windows + WSL) | Yes | n/a | Yes, after folder trust and `claude plugin install standards@suna --scope project` | Yes, for the Edit and Write tools; not for Bash |
-| Cloud sessions (iPhone, web, cloud scheduled tasks) | Yes (committed files) | n/a | **No** from repo settings. Needs server-managed settings (Team/Enterprise, Owner role) or skills enabled on claude.ai | **No** (tested 2026-12-07). Server-managed settings would reach them |
-| Project threads in claude.ai | Yes | n/a | Not from repo hooks/settings; see open decision below | n/a |
-| GitHub Actions | n/a | Yes | n/a | n/a |
-| Local-only repos | Yes | No remote CI: run `/standards:align` locally or a desktop scheduled task | Yes | Yes, as for local Claude Code |
+| **Local Claude Code** | Yes | n/a | Yes [1] | Partly [2] |
+| **Cloud sessions** (web, mobile, scheduled) | Yes [3] | n/a | No [4] | No [5] |
+| **claude.ai project threads** | Yes [3] | n/a | No [4] | n/a |
+| **GitHub Actions** | n/a | Yes | n/a | n/a |
+| **Local-only repos** | Yes | No [6] | Yes [1] | Partly [2] |
+
+1. After folder trust and `claude plugin install standards@suna --scope project`.
+2. Enforced for the Edit and Write tools, not for Bash.
+3. Read from the committed files in `.standards/rules/`.
+4. Repo settings and hooks do not reach them. Server-managed settings (Team/Enterprise, Owner role) or skills enabled on claude.ai would; see the open decision below.
+5. Tested 2026-12-07. Server-managed settings would reach them.
+6. No remote CI. Run `/standards:align` locally, or from a desktop scheduled task.
 
 **Open decision:** how skills reach cloud sessions. Options: (a) Team plan server-managed settings that register this marketplace and force-enable the plugin, (b) upload the skills to claude.ai, (c) accept local-only skills. Decide together with the Claude plan.
 
 ## Naming
 
-Repos for a class of projects share a prefix: `suna-` for personal projects (`suna-standards`, `suna-bboard`). Another class with its own ownership or confidentiality boundary (e.g. client work) gets its own prefix and its own pair; a mere difference in tech stays a tier. See [ADR-0004](adr/0004-repo-naming.md).
+Repos for a class of projects share a prefix: `suna-` for personal projects (`suna-standards` and its private counterpart `suna-bboard`, see [bboard](#the-private-half-bboard)). Another class with its own ownership or confidentiality boundary (e.g. client work) gets its own prefix and its own pair; a mere difference in tech stays a tier. See [ADR-0004](adr/0004-repo-naming.md).
 
 ## The repos
 
 | Repo | Visibility | Role |
 |---|---|---|
 | `suna-standards` | Public | This repo: rules, method, checks, templates, plugin (marketplace `suna`, plugin `standards`) |
-| `suna-bboard` | Private | `registry.yaml` ([format](docs/registry.md)), `proposals/` (scrub gate), `rollup/`, sensitive campaign records, initiative plans, private skills; the scheduled `/align` runs here |
+| `suna-bboard` | Private | The private half; see [bboard](#the-private-half-bboard) |
 | Obsidian vault | Private | Thinking and reasoning; also a consumer and the first canary |
 | Projects | Mixed | Consumers. Each describes itself in `.standards/manifest.yaml` |
 | `~/.claude/` (dotfiles) | Private | Personal defaults on each machine. Does **not** reach cloud sessions |
@@ -160,7 +256,7 @@ Local-only repos (no GitHub remote) are onboarded and checked from local session
 - **AI autonomy ([ADR-0003](adr/0003-ai-autonomy-policy.md)):** AI does the work, including the merge; I give the go-ahead for each merge and release. Only I release this repo, and only I move private content into a public repo. Agent sessions use fine-grained tokens scoped to either public or private repos, never both; AI never changes agent configuration (`.claude/settings*`, hooks, `~/.claude/`) without approval for that change, and in `suna-` repos it is denied in local sessions. Cloud sessions do not apply the repo's permission rules (tested 2026-12-07), so there PR review and CI are the only guard. Each repo's own rules may add restrictions on top (see the table below).
 - `main` and `stable` are protected; every change goes through a PR that I review, including my own proposals. Only the release workflow moves `stable`: it checks the tag's signature against my signing key, then pushes with a deploy key, the only bypass on the `stable` ruleset ([ADR-0005](adr/0005-release-gate.md)). An agent token acts as me and gets my admin bypass, so rulesets alone cannot keep it out.
 - A release review covers the full diff since the last tag, with `.github/`, `scripts/` and plugin code read line by line.
-- Gotcha: GitHub rulesets on **private** repos need GitHub Pro (or Team/Enterprise). On GitHub Free, `suna-bboard` cannot protect `main`; PR-only is then a habit, not an enforced rule.
+- Gotcha: GitHub rulesets on **private** repos need GitHub Pro (or Team/Enterprise). Private repos on GitHub Free cannot use rulesets, so PR-only there is a habit, not an enforced rule.
 - The standards check warns when an AI-assisted project's `.claude/settings.json` lacks the template's rules on agent config ([ADR-0007](adr/0007-agent-config-check.md)). It runs in CI, so it also sees pull requests from cloud sessions, where those rules do not apply.
 - No AI session links or ids in commits, pull requests or comments (`core.no-claude-links`, [ADR-0008](adr/0008-no-ai-session-links.md)). Projects with GitHub CI get a guard workflow, `no-session-links`, that scans each pull request's title, description and commit messages, never files. It warns and is not a required check: the code host keeps a pull request's edit history, so failing the merge comes too late to undo exposure; the read-back step and review do the fixing.
 - Plugins update automatically and their hooks run code on my machines, so whatever reaches `stable` is trusted code. The plugin ships no hooks.
@@ -173,10 +269,16 @@ ADR-0003 is the floor; this table lists what each kind of repo adds on top.
 
 | Repo | Merge | Protection | Release | Agent config (local sessions) |
 |---|---|---|---|---|
-| `suna-standards` | AI after I accept the `ask` prompt, or I merge. Squash only | Ruleset: PR only, CI green, no force push | Only me, signed tag; `stable` moves only by the release workflow | Denied |
-| `suna-bboard` | AI after my go-ahead in chat | Habit (private repo on GitHub Free) | n/a | Denied |
-| Client repos | Client's rules first; by default I merge | Client's rules | Client's rules | Ask per change by default |
-| Everything else | The repo's own rules (its AGENTS.md or CLAUDE.md) plus my go-ahead | Rulesets where GitHub allows | The repo's own rules plus my go-ahead | Denied in `suna-` repos, otherwise ask per change |
+| `suna-standards` | AI, after my approval [1] | Ruleset: PR only, CI green, no force push | Only me [2] | Denied |
+| bboard | AI, after my go-ahead | Habit [3] | n/a | Denied |
+| Client repos | Me, by default [4] | Client's rules | Client's rules | Ask per change by default |
+| Everything else | Per repo, plus my go-ahead [5] | Rulesets where GitHub allows | Per repo, plus my go-ahead [5] | Denied in `suna-` repos, otherwise ask |
+
+1. After I accept the `ask` permission prompt for that merge, or I merge. Squash only.
+2. Signed tag; `stable` moves only by the release workflow.
+3. Private repos on GitHub Free cannot use rulesets, so PR-only is a habit there.
+4. The client's rules come first.
+5. The repo's own rules, in its `AGENTS.md` or `CLAUDE.md`.
 
 ## Releasing
 
@@ -212,7 +314,7 @@ When agent tokens are renewed, confirm they still lack Administration, Workflows
 
 1. Commit this repo; protect `main` and `stable`; accept ADR-0001, ADR-0002 and ADR-0004.
 2. ~~Decide ADR-0003 (AI autonomy) before anything updates automatically.~~ Done: accepted 2026-12-05.
-3. Create the private `suna-bboard` repo from its skeleton.
+3. Create a private repo with the layout described in [The private half: bboard](#the-private-half-bboard).
 4. Onboard the canary (the vault repo) from `main` (`--vcs-ref main`). In a Claude Code session there, run `/context all` and confirm `.standards/rules/README.md` and each rule file appear under Memory files (verified on the canary, 2026-12-05). Fix what breaks, then tag v0.1.0.
 5. Onboard the remaining projects, one session each (local sessions for local-only repos).
 6. Migrate the first standard: shared CLAUDE.md rules into `template/.standards/rules/core.md`.
