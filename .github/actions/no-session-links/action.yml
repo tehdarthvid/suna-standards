@@ -1,0 +1,15 @@
+name: no-session-links
+description: Warn when a pull request's title, description or commit messages hold an AI session link or id (rule core.no-claude-links).
+
+inputs:
+  token:
+    description: Token that can read the pull request's commits
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.token }}
+      run: python3 "$GITHUB_ACTION_PATH/../../../scripts/session_links.py"
