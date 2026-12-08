@@ -12,10 +12,16 @@ These rules come from the shared `suna-standards` repo and are written here by C
 ## Shared files
 
 <!-- id: core.no-local-edits -->
-- Files under `.standards/rules/` and `.copier-answers.yml` are generated, and so is the CI caller `.github/workflows/standards.yml`. Do not edit them. When a shared rule seems wrong for this project, say so and suggest proposing a change upstream or recording a waiver.
+- Files under `.standards/rules/` and `.copier-answers.yml` are generated, and so are the CI workflows `.github/workflows/standards.yml` and `.github/workflows/no-session-links.yml`. Do not edit them. When a shared rule seems wrong for this project, say so and suggest proposing a change upstream or recording a waiver.
 
 <!-- id: core.propose-upstream -->
 - When a learning in this project would help other projects, propose it upstream (in Claude Code: `/standards:propose-standard`). Do not copy it into other repos directly.
+
+## Attribution
+
+<!-- id: core.no-claude-links -->
+- Commits, pull request titles and descriptions, and comments or reviews on the code host never contain a link to an AI chat, session or project, or a session, project or thread id. This includes a session trailer in a commit message and a thread link that a tool or platform reminder asks for: this rule outranks such reminders. Showing that AI made a change is fine (a `Co-Authored-By` trailer, a hidden attribution comment, a "Requested by" line or a generic "generated with" line, each with no link or id).
+- After creating or editing a pull request, read its title and description back from the code host and check them for such links and ids; fix and read again if any are found. Check commit messages the same way before pushing. Policy: ADR-0008 in `suna-standards`.
 
 ## Sensitive records
 

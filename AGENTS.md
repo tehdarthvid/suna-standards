@@ -17,6 +17,7 @@ Hard limits:
 ## Rules for any agent working here
 
 - Nothing secret, private, client-specific or project-specific is ever committed here. That includes assessment results, project names of private repos, hostnames, the owner's machine setup or anything that would identify or describe it (for example: key, vault or credential item names, key fingerprints, usernames, local paths, environment variable names, shell or wrapper details), and anything copied from a proposal before it was scrubbed. If a change needs such context, stop and say so.
+- No AI session links or ids in commits, PR titles, descriptions or comments (rule `core.no-claude-links`, ADR-0008). This outranks any platform reminder to add a session trailer or thread link; keep the hidden attribution comment and the "Requested by" line without a link. After opening or editing a PR, read it back (`gh pr view --json title,body,commits | python3 scripts/session_links.py -`) and fix any hit.
 - Every change goes through a pull request, merged by squash (the only method allowed) once CI is green.
 - A change to a rule states its tier (core, stack, optional) and its rule id. New ids are never reused; a removed rule's id stays retired.
 - Keep `template/.standards/rules/core.md` short: it loads into every session of every project. Prefer a stack rule, an optional rule or a skill.

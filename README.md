@@ -45,7 +45,7 @@ The Obsidian vault is optional in this flow: it records the reasoning behind a c
 | `copier.yml`, `template/` | Copier template: rules, `.standards/` skeleton, CI caller, `SECURITY.md`, `CONTRIBUTING.md`, PR template, `CLAUDE.md` skeleton (AI-assisted projects only) | Yes |
 | `scripts/` | The check logic. Skills and CI are thin wrappers that call it | Yes |
 | `schemas/`, `docs/` | Formats other repos depend on: the bboard registry entry ([docs/registry.md](docs/registry.md)) | Yes |
-| `.github/actions/standards-check/` | Composite action that runs `scripts/` at the pinned tag | GitHub-specific |
+| `.github/actions/` | Composite actions that run `scripts/` at the pinned tag: `standards-check`, `no-session-links` | GitHub-specific |
 | `.claude-plugin/`, `skills/` | Claude Code marketplace and plugin. The repo root is the plugin, so skills can call `scripts/` and read `template/` via `${CLAUDE_PLUGIN_ROOT}` | No (packaging only) |
 | `AGENTS.md`, `CLAUDE.md` | How to work on **this** repo (not the shared rules) | Yes / No |
 
@@ -162,6 +162,7 @@ Local-only repos (no GitHub remote) are onboarded and checked from local session
 - A release review covers the full diff since the last tag, with `.github/`, `scripts/` and plugin code read line by line.
 - Gotcha: GitHub rulesets on **private** repos need GitHub Pro (or Team/Enterprise). On GitHub Free, `suna-bboard` cannot protect `main`; PR-only is then a habit, not an enforced rule.
 - The standards check warns when an AI-assisted project's `.claude/settings.json` lacks the template's rules on agent config ([ADR-0007](adr/0007-agent-config-check.md)). It runs in CI, so it also sees pull requests from cloud sessions, where those rules do not apply.
+- No AI session links or ids in commits, pull requests or comments (`core.no-claude-links`, [ADR-0008](adr/0008-no-ai-session-links.md)). Projects with GitHub CI get a guard workflow, `no-session-links`, that scans each pull request's title, description and commit messages, never files. It warns and is not a required check: the code host keeps a pull request's edit history, so failing the merge comes too late to undo exposure; the read-back step and review do the fixing.
 - Plugins update automatically and their hooks run code on my machines, so whatever reaches `stable` is trusted code. The plugin ships no hooks.
 - Third-party actions are pinned by commit SHA; Dependabot keeps them current here. 2FA and fine-grained tokens on the account.
 - Nothing secret, private, client or project-specific is committed here.

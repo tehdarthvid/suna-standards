@@ -6,6 +6,7 @@
 3. The Copier template renders for several answer sets, and the check passes on each.
 4. The check catches a local edit, an unknown waiver and an expired waiver, a missing loader import,
    and missing rules on agent config.
+5. The session-link guard finds links, trailers and ids, and leaves prose about them alone.
 """
 from __future__ import annotations
 
@@ -22,6 +23,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+import session_links  # noqa: E402
 import standards_check  # noqa: E402
 
 FAILURES: list[str] = []
@@ -101,6 +103,26 @@ def check_registry_schema() -> None:
             expect(ok, f"example {key}: {value!r} fits the schema")
 
 
+def check_session_links() -> None:
+    """The guard's pattern catches real links, trailers and ids, and not prose that names them."""
+    fake_id = "0" + "A1b2C3d4E5f6G7h8J9"  # built here so this file holds no id-shaped text of its own
+    host = "claude" + ".ai"
+    hits = {
+        f"See https://{host}/code/project/x": "AI session or project link",
+        f"https://{host}/chat/{fake_id}": "AI session or project link",
+        f"Fix it\n\nClaude-Session: {fake_id}": "session trailer",
+        f"thread=cmsg_{fake_id}": "session, project or thread id",
+        f"chan_{fake_id}": "session, project or thread id",
+        f"session_{fake_id}": "session, project or thread id",
+    }
+    for text, kind in hits.items():
+        expect(kind in session_links.find(text), f"guard finds {kind}: {text[:24]!r}...")
+    for text in ("no `chan_` or `cmsg_` ids", "the session_id field", "Generated with Claude Code (https://claude.com/claude-code)",
+                 "Co-Authored-By: Claude <noreply@anthropic.com>", "<!-- attribution: {\"login\":\"x\"} -->",
+                 f"{host} artifacts and docs"):
+        expect(session_links.find(text) == [], f"guard ignores prose: {text[:32]!r}")
+
+
 def main() -> int:
     version = (ROOT / "VERSION").read_text().strip()
     plugin = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
@@ -119,6 +141,9 @@ def main() -> int:
 
     print("registry schema")
     check_registry_schema()
+
+    print("session-link guard")
+    check_session_links()
 
     if shutil.which("copier") is None:
         print("copier not installed; skipping render tests")
@@ -152,6 +177,8 @@ def main() -> int:
             print(f"         rules: {rules}")
             has_ci = (dest / ".github/workflows/standards.yml").exists()
             expect(has_ci == (answers["visibility"] != "local-only"), f"CI workflow present: {has_ci}")
+            has_guard = (dest / ".github/workflows/no-session-links.yml").exists()
+            expect(has_guard == has_ci, f"session-link guard workflow present with CI: {has_guard}")
             manifest = (dest / ".standards/manifest.yaml").read_text()
             expected_via = "standards" if name in ("public-personal", "no-ai") else "bboard"
             expect((dest / "CLAUDE.md").exists() == answers.get("ai_assisted", True), "CLAUDE.md only when AI-assisted")
@@ -174,6 +201,10 @@ def main() -> int:
         action = "tehdarthvid/suna-standards/.github/actions/standards-check@"
         pinned = (Path(tmp) / "public-personal" / workflow).read_text()
         expect(f"{action}v{version}\n" in pinned, f"release tag pins to standards-check@v{version}")
+        guard_workflow = ".github/workflows/no-session-links.yml"
+        guard_action = "tehdarthvid/suna-standards/.github/actions/no-session-links@"
+        guard = (Path(tmp) / "public-personal" / guard_workflow).read_text()
+        expect(f"{guard_action}v{version}\n" in guard, f"release tag pins no-session-links@v{version}")
         doc = "https://github.com/tehdarthvid/suna-standards/blob/{}/docs/registry.md\n"
         manifest_file = ".standards/manifest.yaml"
         linked = (Path(tmp) / "public-personal" / manifest_file).read_text()
@@ -187,6 +218,7 @@ def main() -> int:
             render(other, "HEAD", dest, **cases["public-personal"])
             commit = (dest / ".copier-answers.yml").read_text()
             pin = (dest / workflow).read_text()
+            expect(f"{guard_action}main\n" in (dest / guard_workflow).read_text(), f"{label} pins no-session-links@main")
             expect(f"{action}main\n" in pin,
                    f"{label} pins to standards-check@main ({[l for l in commit.splitlines() if '_commit' in l]})")
             expect(doc.format("main") in (dest / manifest_file).read_text(), f"{label} links registry doc at main")

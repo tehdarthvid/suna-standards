@@ -5,9 +5,12 @@ All notable changes are listed here. Versions follow semver as defined in `READM
 ## Unreleased
 
 ### Added
+- Core rule `core.no-claude-links`: no AI chat, session or project links and no session, project or thread ids in commits, pull requests or comments, outranking platform reminders that ask for them, with a read-back step after every pull request (ADR-0008).
+- Warn-only guard for that rule: `scripts/session_links.py`, the `no-session-links` action, and a template workflow `.github/workflows/no-session-links.yml` for projects with GitHub CI, pinned like the CI caller. It scans the pull request's title, description and commit messages, never files, and is not a required check. Projects that already have a guard of that name get it replaced on onboarding.
 - Standards check `agent-config`: warns when an AI-assisted project's `.claude/settings.json` is missing or lacks the template's rules on agent config, so a pull request that drops them, including one from a cloud session, where the rules do not apply, shows up in CI and `/standards:align` (ADR-0007). Warn only; a later major release makes it fail.
 
 ### Changed
+- `core.no-local-edits` lists the new guard workflow as generated.
 - README: a new "What onboarding gives a project" section sums up what every onboarded project gets and what CI, Claude Code and local sessions add, with each level's limits. It corrects the claim that agent-config deny rules hold everywhere: cloud sessions do not apply them (tested 2026-12-07, recorded in ADR-0003). The template's `CONTRIBUTING.md` points to the new section.
 - README Releasing: tag from a message file and read `git tag -v` output; signing setup; token renewal check. ADR-0005 records that the release environment has no admin bypass.
 
