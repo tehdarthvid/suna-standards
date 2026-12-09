@@ -99,7 +99,10 @@ Any private repo with this layout can play the same role.
 
 ## How a change travels
 
-Data flows one way (think Flux):
+Data flows one way (think Flux). A change enters on one of two paths ([ADR-0010](adr/0010-change-paths.md)):
+
+- **Owner-decided:** I decide a change to the standard as a whole, outside the work on any one project. A session in this repo opens the PR from my instructions, and I review it.
+- **A learning from a project:** the steps below. Anything drafted from, or still carrying, a specific project's context takes this path, and so does anything in doubt.
 
 ```mermaid
 flowchart LR
@@ -108,6 +111,7 @@ flowchart LR
   propose -->|"public project"| pr["Pull request here"]
   propose -->|"private project"| scrub["bboard inbox, scrubbed by the owner"]
   scrub --> pr
+  owner["Owner decides a change to the standard"] --> pr
   pr --> land["Reconcile and merge"]
   land --> release["Owner releases a signed tag"]
   release --> cascade["copier update PRs and the stable plugin"]
@@ -115,7 +119,7 @@ flowchart LR
 ```
 
 1. **Draft in a project.** A learning usually surfaces while working on a specific project. That project's session drafts the change and its rationale with `/standards:propose-standard`.
-   - Public project: the PR opens here directly.
+   - Public project: the session shows me the scrubbed draft and opens the PR here directly after I confirm it. Its context is already public, so the PR exposes nothing new; the confirm step is there because a session can still bring in material from outside the project ([ADR-0010](adr/0010-change-paths.md)).
    - Private or client project: the draft goes to the private [bboard](#the-private-half-bboard) repo first (`proposals/inbox/`), is scrubbed of project context there, and only the clean version comes here. No agent session holds credentials on both sides (ADR-0003), so I carry the clean text across myself: I give it to a session in this repo, which opens the PR. This repo is public.
 2. **Reconcile here.** A session in this repo checks the proposal against the rest of the standard (overlaps, conflicts, related rules that need the same change), tests it on the canary, then merges and tags a release.
 3. **Roll out.** Every project, including the one that proposed it, picks up the release:
@@ -261,6 +265,7 @@ Local-only repos (no GitHub remote) are onboarded and checked from local session
 - Gotcha: GitHub rulesets on **private** repos need GitHub Pro (or Team/Enterprise). Private repos on GitHub Free cannot use rulesets, so PR-only there is a habit, not an enforced rule.
 - The standards check warns when an AI-assisted project's `.claude/settings.json` lacks the template's rules on agent config ([ADR-0007](adr/0007-agent-config-check.md)). It runs in CI, so it also sees pull requests from cloud sessions, where those rules do not apply.
 - No AI session links or ids in commits, pull requests or comments (`core.no-claude-links`, [ADR-0008](adr/0008-no-ai-session-links.md)). Projects with GitHub CI get a guard workflow, `no-session-links`, that scans each pull request's title, description and commit messages, never files. It warns and is not a required check: a link enters the code host's edit history the moment the description is saved, before any check runs, so a blocking check could stop the merge but never the leak. The read-back step and review do the fixing. Before merging, I open the "edited" history of the description and of any comment an agent reports a link in, and delete each revision that holds one ("Delete revision from history"). GitHub has no API for this and fine-grained tokens cannot read the edit history, so no agent can do or verify this step.
+- Enforced versus best effort for changes into this repo ([ADR-0010](adr/0010-change-paths.md)): the token boundary and the signed release are enforced. The scrub, my confirm step before a public proposal, the routing by `propose_via` and the session links guard are best effort: instructions or warn-only checks that a session holding a public-repo token can skip.
 - Plugins update automatically and their hooks run code on my machines, so whatever reaches `stable` is trusted code. The plugin ships no hooks.
 - Third-party actions are pinned by commit SHA; Dependabot keeps them current here. 2FA and fine-grained tokens on the account.
 - Nothing secret, private, client or project-specific is committed here.
