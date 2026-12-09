@@ -12,7 +12,7 @@ These rules come from the shared `suna-standards` repo and are written here by C
 ## Shared files
 
 <!-- id: core.no-local-edits -->
-- Files under `.standards/rules/` and `.copier-answers.yml` are generated, and so are the CI workflows `.github/workflows/standards.yml` and `.github/workflows/no-session-links.yml`. Do not edit them. When a shared rule seems wrong for this project, say so and suggest proposing a change upstream or recording a waiver.
+- Files under `.standards/rules/` and `.copier-answers.yml` are generated, and so are the CI workflows `.github/workflows/standards.yml` and `.github/workflows/no-session-links.yml` and the git hooks in `.githooks/`. Do not edit them. When a shared rule seems wrong for this project, say so and suggest proposing a change upstream or recording a waiver.
 
 <!-- id: core.propose-upstream -->
 - When a learning in this project would help other projects, propose it upstream (in Claude Code: `/standards:propose-standard`). Do not copy it into other repos directly.

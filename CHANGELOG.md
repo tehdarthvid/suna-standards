@@ -2,6 +2,16 @@
 
 All notable changes are listed here. Versions follow semver as defined in `README.md` ("Releasing").
 
+## 0.6.0 (2026-12-09)
+
+### Added
+- Pre-push git hook for `core.no-claude-links` (ADR-0012): `scripts/pre_push.py` scans every commit a push would send, the message and the lines it adds, with the `no-session-links` guard's own patterns, and stops the push on a hit. A new branch is scanned from where it left the pushed history, and a later commit that removes a link does not let the earlier one through. It names the commit, the kind of hit and where, never the matched text, and gives the rewrite (`git reset --soft`, commit again). It skips generated rule files. The template ships it in `.githooks/`, and a Copier task turns it on (`core.hooksPath`) where `copier copy` or `copier update` runs, leaving an existing `core.hooksPath` or existing hooks alone. Soft: other clones, including cloud sessions, need `git config core.hooksPath .githooks` once, and `--no-verify` skips it. This repo uses it too.
+- ADR-0012 lays out every check on session links (rule, hook, read-back, CI guard, owner cleanup): what each covers, when it acts and what it does. ADR-0010's controls table gains the hook.
+
+### Changed
+- `core.no-local-edits` lists `.githooks/` as generated.
+- `/standards:onboard`: `copier copy --trust` now runs the task that turns the hook on; the skill passes on its note when it leaves existing hooks alone.
+
 ## 0.5.0 (2026-12-09)
 
 ### Added

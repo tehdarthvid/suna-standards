@@ -4,7 +4,7 @@ The single source of truth for practices shared across my personal projects (the
 
 **Rules** here are written practices for everyone who changes a project, people and AI agents alike. Claude Code loads them into every session automatically; people and other agents find them through `CONTRIBUTING.md` ([How the rules load](#how-the-rules-load)). **Checks** are scripts that enforce some of the rules in CI, so they apply to every pull request, whoever wrote it.
 
-> Status: version 0.5.0. See `CHANGELOG.md`.
+> Status: version 0.6.0. See `CHANGELOG.md`.
 
 ## What onboarding gives a project
 
@@ -23,6 +23,7 @@ For people, any agent and any host.
 
 - **Shared rules** as plain files in `.standards/rules/`, at the same version everywhere, moved by a `copier update` pull request.
 - **Shared repo files:** `SECURITY.md`, `CONTRIBUTING.md`, the PR template.
+- **A pre-push hook** in `.githooks/` that stops a push whose commits hold an AI session link or id. Copier turns it on where it runs; other clones need `git config core.hooksPath .githooks` once, and `--no-verify` skips it ([ADR-0012](adr/0012-pre-push-session-links.md)).
 - **A way upstream:** a learning in one project becomes a proposal here, then a release for all.
 - **Waivers:** a rule a project cannot follow is recorded with a reason and an expiry instead of being ignored.
 - **A manifest** that describes the project (visibility, stacks, AI use).
@@ -138,8 +139,8 @@ The Obsidian vault is optional in this flow: it records the reasoning behind a c
 | `adr/` | Decisions, one file each, numbered | Yes |
 | `CHANGELOG.md`, `VERSION` | What changed in each release; the version is the tag | Yes |
 | `template/.standards/rules/` | **The shared rules themselves**, one file per tier, plus a generated index (`README.md`). Copier writes them into every project | Yes |
-| `copier.yml`, `template/` | Copier template: rules, `.standards/` skeleton, CI caller, `SECURITY.md`, `CONTRIBUTING.md`, PR template, `CLAUDE.md` skeleton (AI-assisted projects only) | Yes |
-| `scripts/` | The check logic. Skills and CI are thin wrappers that call it | Yes |
+| `copier.yml`, `template/` | Copier template: rules, `.standards/` skeleton, CI caller, pre-push hook, `SECURITY.md`, `CONTRIBUTING.md`, PR template, `CLAUDE.md` skeleton (AI-assisted projects only) | Yes |
+| `scripts/` | The check logic. Skills, CI and the pre-push hook are thin wrappers that call it | Yes |
 | `schemas/`, `docs/` | Formats other repos depend on: the [bboard](#the-private-half-bboard) registry entry ([docs/registry.md](docs/registry.md)) | Yes |
 | `.github/actions/` | Composite actions that run `scripts/` at the pinned tag: `standards-check`, `no-session-links` | GitHub-specific |
 | `.claude-plugin/`, `skills/` | Claude Code marketplace and plugin. The repo root is the plugin, so skills can call `scripts/` and read `template/` via `${CLAUDE_PLUGIN_ROOT}` | No (packaging only) |
@@ -265,9 +266,9 @@ Local-only repos (no GitHub remote) are onboarded and checked from local session
 - A release review covers the full diff since the last tag, with `.github/`, `scripts/` and plugin code read line by line.
 - Gotcha: GitHub rulesets on **private** repos need GitHub Pro (or Team/Enterprise). Private repos on GitHub Free cannot use rulesets, so PR-only there is a habit, not an enforced rule.
 - The standards check warns when an AI-assisted project's `.claude/settings.json` lacks the template's rules on agent config ([ADR-0007](adr/0007-agent-config-check.md)). It runs in CI, so it also sees pull requests from cloud sessions, where those rules do not apply.
-- No AI session links or ids in commits, pull requests or comments (`core.no-claude-links`, [ADR-0008](adr/0008-no-ai-session-links.md)). Projects with GitHub CI get a guard workflow, `no-session-links`, that scans each pull request's title, description and commit messages, never files. It warns and is not a required check: a link enters the code host's edit history the moment the description is saved, before any check runs, so a blocking check could stop the merge but never the leak. The read-back step and review do the fixing. Before merging, I open the "edited" history of the description and of any comment an agent reports a link in, and delete each revision that holds one ("Delete revision from history"). GitHub has no API for this and fine-grained tokens cannot read the edit history, so no agent can do or verify this step.
+- No AI session links or ids in commits, pull requests or comments (`core.no-claude-links`, [ADR-0008](adr/0008-no-ai-session-links.md)). Projects with GitHub CI get a guard workflow, `no-session-links`, that scans each pull request's title, description and commit messages, never files. It warns and is not a required check: a link enters the code host's edit history the moment the description is saved, before any check runs, so a blocking check could stop the merge but never the leak. The read-back step and review do the fixing. Before merging, I open the "edited" history of the description and of any comment an agent reports a link in, and delete each revision that holds one ("Delete revision from history"). GitHub has no API for this and fine-grained tokens cannot read the edit history, so no agent can do or verify this step. A pre-push hook stops commits with a link or id before they leave the machine, the only check that acts before anything is public. It runs only in clones where it is turned on (cloud clones need a setup script line), and `--no-verify` skips it. [ADR-0012](adr/0012-pre-push-session-links.md) lays out every layer, what it covers and when.
 - Enforced versus best effort for changes into this repo ([ADR-0010](adr/0010-change-paths.md)): the token boundary and the signed release are enforced. The scrub, my confirm step before a public proposal, the routing by `propose_via` and the session links guard are best effort: instructions or warn-only checks that a session holding a public-repo token can skip.
-- Plugins update automatically and their hooks run code on my machines, so whatever reaches `stable` is trusted code. The plugin ships no hooks.
+- Plugins update automatically and their hooks run code on my machines, so whatever reaches `stable` is trusted code. The plugin ships no hooks. The template's git hook and its Copier task run code from the release a project is pinned to, moved only by a reviewed `copier update`.
 - Third-party actions are pinned by commit SHA; Dependabot keeps them current here. 2FA and fine-grained tokens on the account.
 - Nothing secret, private, client or project-specific is committed here.
 

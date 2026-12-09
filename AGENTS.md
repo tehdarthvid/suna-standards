@@ -22,6 +22,7 @@ Hard limits:
 - A change to a rule states its tier (core, stack, optional) and its rule id. New ids are never reused; a removed rule's id stays retired.
 - Keep `template/.standards/rules/core.md` short: it loads into every session of every project. Prefer a stack rule, an optional rule or a skill.
 - Check logic lives in `scripts/`. Skills and the CI action only call it.
+- Turn on the pre-push hook once per clone: `git config core.hooksPath .githooks` (ADR-0012). It blocks a push whose commits hold a session link or id; rewrite the commits as it says, never push with `--no-verify` to get past a real hit.
 - Before proposing a merge, run `python3 scripts/selftest.py`. It validates the manifests, renders the template into a temporary folder and runs the check against it.
 - When handing the owner a release, include a ready tag message file in the format under README "Releasing" and the `git tag -s`, `git tag -v` and `git push` commands that use it.
 - A change that is not wording-only needs an ADR in `adr/` (copy `adr/0000-template.md`) and a `CHANGELOG.md` entry under "Unreleased". A bug fix needs only the `CHANGELOG.md` entry.
