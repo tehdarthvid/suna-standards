@@ -2,7 +2,7 @@
 name: onboard
 description: Onboard the current project onto the shared standards (Copier template, manifest, CI check, registry entry). Use only when the user asks to onboard or set up the shared standards.
 disable-model-invocation: true
-argument-hint: "[release tag, e.g. v0.5.0]"
+argument-hint: "[release tag, e.g. v0.6.0]"
 ---
 
 # Onboard this project onto the shared standards
@@ -26,7 +26,7 @@ The standards repo is `tehdarthvid/suna-standards`. This plugin's files are at `
 3. **Check Copier**: `copier --version` (needs 9.4+). If missing: `pipx install copier` or `uv tool install copier`.
 4. **Copy the template** on a new branch `standards/onboard`:
    `copier copy --trust --vcs-ref <tag> gh:tehdarthvid/suna-standards .` with the answers as `--data` flags. Use the tag given in $ARGUMENTS, otherwise the latest release tag (`git ls-remote --tags https://github.com/tehdarthvid/suna-standards`).
-   `--trust` is needed because the template uses Jinja in file names; it runs no tasks.
+   `--trust` is needed because the template uses Jinja in file names and runs one task: it turns on the session-link pre-push hook in `.githooks/` (`git config core.hooksPath .githooks`). If the repo already sets `core.hooksPath` or has its own hooks in `.git/hooks/`, the task leaves them alone and prints how to chain the hook; pass that on to the user. Every other clone of the project, including cloud sessions, needs `git config core.hooksPath .githooks` once (ADR-0012).
    If the project already has its own `.github/workflows/no-session-links.yml` (an earlier hand-written guard for the same rule), let Copier replace it: the template's file has the same name, triggers and warn-only behaviour, and from then on it is generated (`core.no-local-edits`). Mention the replacement in the onboarding PR.
    For an AI-assisted project, the template writes `.claude/settings.json` with permission rules that guard agent configuration (`deny` for personal projects, `ask` for client projects). Before running Copier, show the user those rules and ask for approval. If `.claude/settings.json` already exists, Copier keeps it; then, with approval, merge the template's rules into it.
 5. **Wire up loading.** Copier writes `CLAUDE.md` (and `CONTRIBUTING.md`) only if they do not exist yet. For an AI-assisted project that already has a `CLAUDE.md`, `.claude/CLAUDE.md` or `AGENTS.md`, add the line `@.standards/rules/README.md` on its own line near the top of the file Claude reads (not inside backticks). For an existing `CONTRIBUTING.md`, add a sentence pointing to `.standards/rules/README.md`.

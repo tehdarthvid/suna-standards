@@ -1,7 +1,7 @@
 # ADR-0008: No AI session links in repository history
 
 - Status: Proposed
-- Date: 2026-12-08 (amended 2026-12-09: edit history cleanup; footer link counted, then allowed the same day)
+- Date: 2026-12-08 (amended 2026-12-09: edit history cleanup; footer link counted, then allowed the same day; a pre-push hook added by ADR-0012)
 - Tier: core (rule `core.no-claude-links`); the guard workflow ships only to projects with GitHub CI
 - Semver impact: minor (new core rule, new template workflow and action; the guard warns, it is not a required check)
 
@@ -25,7 +25,7 @@ The rule rests on observed platform behavior that is not documented. Recording i
 1. **Rule only.** Cheapest. Rests entirely on the override in point 2, which may change without notice.
 2. **Rule plus read-back plus a warn-only guard.** The rule prevents most links; the session reads its pull request back and fixes what slipped through; CI shows anything left to the reviewer.
 3. **Rule plus a required check.** Stops a merge until the pull request is clean. But a link enters the code host's edit history the moment the description is saved, before any check runs, so a blocking check could stop the merge but never the leak. On private repositories on GitHub Free a required check cannot be enforced anyway.
-4. **A hook or the sandbox.** Local only, and the links come mostly from cloud and platform-driven sessions. The plugin ships no hooks by policy.
+4. **A hook or the sandbox.** Local only, and the links come mostly from cloud and platform-driven sessions. The plugin ships no hooks by policy. (A git pre-push hook from the template was added later, on top of this decision: ADR-0012.)
 
 ## Criteria
 

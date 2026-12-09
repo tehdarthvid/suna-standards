@@ -1,0 +1,1 @@
+../../scripts/pre_push.py

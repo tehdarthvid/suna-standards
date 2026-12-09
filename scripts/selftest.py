@@ -8,6 +8,8 @@
    and missing rules on agent config.
 5. The session-link guard finds links, trailers and ids, and leaves prose about them alone.
 6. The release notice warns when a newer release tag exists, and skips quietly otherwise.
+7. The pre-push hook ships with the template, turns itself on, and blocks a push whose commits hold
+   a session link, also when a later commit removed it, until the commits are rewritten.
 """
 from __future__ import annotations
 
@@ -157,6 +159,72 @@ def run_notice(repo: Path, remote: str, summary: Path) -> tuple[int, str]:
     return out.returncode, out.stdout
 
 
+def check_pre_push(tmp: Path, project: Path) -> None:
+    """Install the rendered project's hook in a fresh clone and push through it."""
+    hooks = project / ".githooks"
+    expect(os.access(hooks / "pre-push", os.X_OK), "rendered .githooks/pre-push is executable")
+    for name, source in (("pre_push.py", "pre_push.py"), ("session_links.py", "session_links.py")):
+        copy = hooks / name
+        expect(copy.is_file() and not copy.is_symlink() and copy.read_text() == (ROOT / "scripts" / source).read_text(),
+               f"rendered .githooks/{name} is a copy of scripts/{source}")
+    expect(os.path.samefile(ROOT / ".githooks/pre-push", ROOT / "template/.githooks/pre-push"),
+           "this repo uses the template's hook")
+
+    fake_id = "0" + "A1b2C3d4E5f6G7h8J9"
+    link = f"https://{'claude' + '.ai'}/code/session_{fake_id}"
+    remote = tmp / "hook-remote.git"
+    work = tmp / "hook-work"
+    subprocess.run(["git", "init", "--quiet", "--bare", str(remote)], check=True)
+    shutil.copytree(project, work)
+    git = ["git", *GIT_ID, "-C", str(work)]
+
+    def run(*args: str, check: bool = True) -> subprocess.CompletedProcess:
+        return subprocess.run([*git, *args], capture_output=True, text=True, check=check)
+
+    def commit(message: str, path: str = "notes.md", text: str = "x\n") -> None:
+        (work / path).parent.mkdir(parents=True, exist_ok=True)
+        (work / path).write_text(text)
+        run("add", "-A")
+        run("commit", "--quiet", "-m", message)
+
+    run("init", "--quiet", "-b", "main")
+    (work / ".git/hooks/pre-commit").write_text("#!/bin/sh\n")
+    out = subprocess.run([sys.executable, ".githooks/pre_push.py", "--install"], cwd=work, capture_output=True, text=True)
+    expect("left as is" in out.stdout and run("config", "--get", "core.hooksPath", check=False).stdout == "",
+           "install leaves a clone with its own hooks alone")
+    (work / ".git/hooks/pre-commit").unlink()
+    subprocess.run([sys.executable, ".githooks/pre_push.py", "--install"], cwd=work, capture_output=True, check=True)
+    expect(run("config", "--get", "core.hooksPath").stdout.strip() == ".githooks", "install sets core.hooksPath")
+    run("remote", "add", "origin", str(remote))
+    commit("Initial commit", "README.md", "demo\n")
+    expect(run("push", "--quiet", "origin", "main", check=False).returncode == 0, "hook lets a clean push through")
+
+    run("checkout", "--quiet", "-b", "feature")
+    commit(f"Add notes\n\nSee {link}")
+    commit("Remove the link", "notes.md", "y\n")
+    out = run("push", "--quiet", "origin", "feature", check=False)
+    expect(out.returncode != 0 and "commit message" in out.stderr and "git reset --soft" in out.stderr,
+           "hook blocks a new branch whose earlier commit has a link in its message")
+    expect(link not in out.stderr, "hook does not print the matched text")
+    expect(run("ls-remote", "origin", "feature").stdout == "", "nothing reached the remote")
+    base = run("rev-parse", "main").stdout.strip()
+    run("reset", "--quiet", "--soft", base)
+    run("commit", "--quiet", "-m", "Add notes")
+    expect(run("push", "--quiet", "origin", "feature", check=False).returncode == 0, "push works after the rewrite")
+
+    commit("Add a doc", "docs/a.md", f"see {link}\n")
+    out = run("push", "--quiet", "origin", "feature", check=False)
+    expect(out.returncode != 0 and "docs/a.md" in out.stderr, "hook blocks a link added in a file")
+    run("reset", "--quiet", "--hard", "origin/feature")
+    commit("Update rules", ".standards/rules/core.md", f"quoted: {link}\n")
+    expect(run("push", "--quiet", "origin", "feature", check=False).returncode == 0,
+           "hook skips generated rule files")
+    commit(f"Remove\n\nmore: {link}", "notes.md", "z\n")
+    expect(run("push", "--quiet", "--no-verify", "origin", "feature", check=False).returncode == 0,
+           "--no-verify skips the hook")
+    expect(run("push", "--quiet", "origin", ":feature", check=False).returncode == 0, "deleting a branch is not blocked")
+
+
 def main() -> int:
     version = (ROOT / "VERSION").read_text().strip()
     plugin = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
@@ -259,6 +327,9 @@ def main() -> int:
             expect(f"{action}main\n" in pin,
                    f"{label} pins to standards-check@main ({[l for l in commit.splitlines() if '_commit' in l]})")
             expect(doc.format("main") in (dest / manifest_file).read_text(), f"{label} links registry doc at main")
+
+        print("pre-push hook")
+        check_pre_push(Path(tmp), Path(tmp) / "public-personal")
 
         print("release notice on a rendered project")
         dest = Path(tmp) / "public-personal"
