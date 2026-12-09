@@ -4,7 +4,7 @@ The single source of truth for practices shared across my personal projects (the
 
 **Rules** here are written practices for everyone who changes a project, people and AI agents alike. Claude Code loads them into every session automatically; people and other agents find them through `CONTRIBUTING.md` ([How the rules load](#how-the-rules-load)). **Checks** are scripts that enforce some of the rules in CI, so they apply to every pull request, whoever wrote it.
 
-> Status: version 0.4.0. See `CHANGELOG.md`.
+> Status: version 0.5.0. See `CHANGELOG.md`.
 
 ## What onboarding gives a project
 
@@ -33,6 +33,7 @@ For people, any agent and any host.
 
 - **Enforcement:** the `standards-check` action runs on every pull request, wherever it came from (a local session, a cloud session, a person).
 - Local edits to shared files, a missing rules import and expired waivers fail it.
+- It warns, without failing, when a newer standards release exists than the one the project is pinned to. Best effort: it fires only when the check runs (pull requests, pushes to `main`, and the weekly scheduled run, which GitHub turns off in a public repo after 60 days without activity) ([ADR-0011](adr/0011-release-notice.md)).
 - **Limit:** private repos on GitHub Free cannot use rulesets, so there a failing check does not block the merge.
 - **Limit:** local-only repos have no CI. Run `/standards:align` instead.
 

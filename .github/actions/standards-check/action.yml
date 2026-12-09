@@ -15,6 +15,12 @@ runs:
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
         python-version: "3.12"
+    # Warn only: a newer standards release than the pin. Never fails the job (ADR-0011).
+    - shell: bash
+      continue-on-error: true
+      env:
+        PROJECT_PATH: ${{ inputs.path }}
+      run: python "$GITHUB_ACTION_PATH/../../../scripts/release_notice.py" "$PROJECT_PATH" || true
     - shell: bash
       run: python -m pip install --quiet -r "$GITHUB_ACTION_PATH/../../../scripts/requirements.txt"
     - shell: bash
