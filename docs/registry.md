@@ -11,6 +11,7 @@ All fields are required. No other fields are allowed.
 | Field | Value | Where it comes from |
 |---|---|---|
 | `name` | Short project name. For client work, the alias, never the client's name | `name` in `.standards/manifest.yaml` |
+| `description` | One line on what the project is. For client work, describe it under the alias, never naming or identifying the client | drafted from the repo's GitHub description or README, confirmed by the owner |
 | `repo` | `owner/repo` for a GitHub repo, `local:<machine>:<path>` for a local-only repo | the repo's remote, or where it lives |
 | `visibility` | `public`, `private` or `local-only` | `visibility` in the manifest |
 | `confidentiality` | `personal` or `client` | `confidentiality` in the manifest |
@@ -18,13 +19,16 @@ All fields are required. No other fields are allowed.
 | `ai_assisted` | `true` or `false` | `ai_assisted` in the manifest |
 | `onboarded` | Date the project was onboarded, `YYYY-MM-DD` | the onboarding PR |
 
-Five fields copy the manifest as they are, so a project onboarded without the plugin can write its entry from `.standards/manifest.yaml` alone.
+Five fields copy the manifest as they are. `description` is the one field the manifest does not hold: draft it from the repo's GitHub description or README, and have the owner confirm it.
+
+The bboard repo writes `registry.yaml`, never the onboarded project: `/standards:onboard` prints the entry, and the owner adds it from a bboard session.
 
 ## Example
 
 ```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/tehdarthvid/suna-standards/v0.2.0/schemas/registry.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/tehdarthvid/suna-standards/v0.3.0/schemas/registry.schema.json
 - name: example-project
+  description: Static site that publishes the example project's documentation
   repo: example-owner/example-project
   visibility: public
   confidentiality: personal

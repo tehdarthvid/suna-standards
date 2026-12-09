@@ -9,10 +9,15 @@
     "entry": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "repo", "visibility", "confidentiality", "stacks", "ai_assisted", "onboarded"],
+      "required": ["name", "description", "repo", "visibility", "confidentiality", "stacks", "ai_assisted", "onboarded"],
       "properties": {
         "name": {
           "description": "The project's `name` in .standards/manifest.yaml. For client work, the alias, never the client's name.",
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "description": "One line on what the project is, for someone reading the registry. Drafted from the repo's description or README and confirmed by the owner. For client work, describe it under the alias: never the client's name or anything that identifies the client.",
           "type": "string",
           "minLength": 1
         },
