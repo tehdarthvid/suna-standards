@@ -99,7 +99,10 @@ Any private repo with this layout can play the same role.
 
 ## How a change travels
 
-Data flows one way (think Flux):
+Data flows one way (think Flux). A change enters on one of two paths ([ADR-0010](adr/0010-change-paths.md)):
+
+- **Owner-decided:** I decide a change to the standard as a whole, outside the work on any one project. A session in this repo opens the PR from my instructions, and I review it.
+- **A learning from a project:** the steps below. Anything drafted from, or still carrying, a specific project's context takes this path, and so does anything in doubt.
 
 ```mermaid
 flowchart LR
@@ -108,6 +111,7 @@ flowchart LR
   propose -->|"public project"| pr["Pull request here"]
   propose -->|"private project"| scrub["bboard inbox, scrubbed by the owner"]
   scrub --> pr
+  owner["Owner decides a change to the standard"] --> pr
   pr --> land["Reconcile and merge"]
   land --> release["Owner releases a signed tag"]
   release --> cascade["copier update PRs and the stable plugin"]
