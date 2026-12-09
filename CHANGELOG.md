@@ -2,7 +2,7 @@
 
 All notable changes are listed here. Versions follow semver as defined in `README.md` ("Releasing").
 
-## Unreleased
+## 0.3.0 (2026-12-09)
 
 ### Added
 - Registry entry format: a required `description` field, one line on what the project is (ADR-0009). `/standards:onboard` drafts it from the repo's GitHub description or README and asks the owner to confirm it; for client work it describes the project under the alias only. The bboard repo writes the registry and backfills existing entries before moving its schema pin to this release.

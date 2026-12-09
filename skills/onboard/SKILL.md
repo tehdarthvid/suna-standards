@@ -2,7 +2,7 @@
 name: onboard
 description: Onboard the current project onto the shared standards (Copier template, manifest, CI check, registry entry). Use only when the user asks to onboard or set up the shared standards.
 disable-model-invocation: true
-argument-hint: "[release tag, e.g. v0.2.1]"
+argument-hint: "[release tag, e.g. v0.3.0]"
 ---
 
 # Onboard this project onto the shared standards
