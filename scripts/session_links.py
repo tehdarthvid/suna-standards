@@ -24,19 +24,32 @@ import urllib.request
 
 # Deliberately narrow, so prose that names a prefix (a backticked `chan_`, `session_id`) does not
 # match. Real ids are a prefix plus a long run of id characters. Extend here, and only here.
+
+# Any claude.ai URL with a scheme. Prose that names the host or a path in backticks does not match.
+PLATFORM_LINK = re.compile(r"https?://(?:www\.)?claude\.ai/[\w-]\S*", re.I)
+# The one exception: the generic footer link to the code product, with no further path, query or
+# fragment. The cloud GitHub API appends it on every pull request write, agents cannot strip it, and it
+# names no session (ADR-0008, amended 2026-12-09).
+GENERIC_FOOTER = re.compile(r"https://claude\.ai/code/?", re.I)
+# Punctuation that ends a URL in prose or Markdown, not part of it: `(https://claude.ai/code).`
+URL_END = ".,;:!?)]}>*_'\"`"
+
+
+def platform_link(text: str) -> bool:
+    """True if `text` has a claude.ai URL other than the bare generic footer link."""
+    return any(not GENERIC_FOOTER.fullmatch(m.group().rstrip(URL_END)) for m in PLATFORM_LINK.finditer(text))
+
+
 PATTERNS = {
-    # Any claude.ai URL, including the generic footer's link to the code product: the platform appends it,
-    # and once saved it stays in the description's edit history like a session link. Only a URL with a
-    # scheme matches, so prose that names the host or a path in backticks does not.
-    "AI platform link": re.compile(r"https?://(?:www\.)?claude\.ai/[\w-]", re.I),
-    "session trailer": re.compile(r"^[ \t]*claude-session[ \t]*:", re.I | re.M),
-    "session, project or thread id": re.compile(r"\b(?:session|chan|cmsg)_[0-9A-Za-z]{16,}"),
+    "AI platform link": platform_link,
+    "session trailer": re.compile(r"^[ \t]*claude-session[ \t]*:", re.I | re.M).search,
+    "session, project or thread id": re.compile(r"\b(?:session|chan|cmsg)_[0-9A-Za-z]{16,}").search,
 }
 
 
 def find(text: str) -> list[str]:
     """The kinds of link or id found in `text`, in PATTERNS order."""
-    return [kind for kind, pattern in PATTERNS.items() if pattern.search(text or "")]
+    return [kind for kind, found in PATTERNS.items() if found(text or "")]
 
 
 def pull_request_texts() -> list[tuple[str, str]]:

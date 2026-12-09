@@ -64,7 +64,7 @@ Both paths end the same way: a pull request here, reconciled against the whole s
 | A private-side token cannot push to this repo | Enforced | GitHub enforces a fine-grained token's repository scope. It holds as long as every agent token is issued for one side only, which is the owner's practice (ADR-0003), not something GitHub checks. |
 | Nothing reaches projects without a signed release | Enforced | Signed tag and release workflow (ADR-0005). It stops a bad change from rolling out; it does not stop text from being public once a pull request exists. |
 | Scrub step, owner confirm step, route by `propose_via`, "if in doubt, path B", path A's owner judgment | Best effort | Skill and AGENTS.md instructions. A session that holds a public-repo token can skip any of them, or open a pull request without the skill at all. |
-| `no-session-links` guard | Best effort, after the fact | Warn-only CI on the title, description and commits, after they are posted (ADR-0008). |
+| `no-session-links` guard | Best effort, after the fact | Warn-only CI on the title, description and commits, after they are posted (ADR-0008). It lets through only the bare generic `claude.ai/code` footer link, which names no session. |
 | Owner review before merge | Enforced for the merge, not for exposure | The pull request is public from the moment it is opened. |
 
 So on the direct public route, nothing enforced stands between a session's draft and a public pull request. The confirm step makes that a reviewed step, but it is an instruction, not a wall.

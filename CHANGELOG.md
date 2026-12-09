@@ -2,6 +2,11 @@
 
 All notable changes are listed here. Versions follow semver as defined in `README.md` ("Releasing").
 
+## 0.4.0 (2026-12-09)
+
+### Changed
+- `core.no-claude-links` and its `no-session-links` guard allow the bare generic `https://claude.ai/code` footer link, with no further path, query or fragment. The cloud GitHub API appends it on every pull request write, so agents cannot remove it and every cloud pull request failed the guard. It names no session. Any other `claude.ai` URL, and session, project and thread ids, still count (ADR-0008, amended). Projects pick this up with `copier update` to this release, which moves the guard's pin.
+
 ## 0.3.0 (2026-12-09)
 
 ### Added

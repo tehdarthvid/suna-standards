@@ -1,6 +1,6 @@
 {
   "name": "standards",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Onboard a project, check alignment, and propose a change to the shared standards.",
   "author": {
     "name": "tehdarthvid"
