@@ -7,11 +7,13 @@
 4. The check catches a local edit, an unknown waiver and an expired waiver, a missing loader import,
    and missing rules on agent config.
 5. The session-link guard finds links, trailers and ids, and leaves prose about them alone.
+6. The release notice warns when a newer release tag exists, and skips quietly otherwise.
 """
 from __future__ import annotations
 
 import datetime as dt
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -23,6 +25,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+import release_notice  # noqa: E402
 import session_links  # noqa: E402
 import standards_check  # noqa: E402
 
@@ -131,6 +134,29 @@ def check_session_links() -> None:
         expect(session_links.find(text) == [], f"guard ignores prose: {text[:32]!r}")
 
 
+def check_release_notice_parsing() -> None:
+    """Pin and tag parsing, without the network."""
+    pin = release_notice.pinned_version
+    expect(pin("_commit: v0.3.0\n_src_path: x\n") == ("v0.3.0", (0, 3, 0)), "notice reads a release pin")
+    expect(pin("_commit: 'v0.3.0-2-gabc123'\n") == ("v0.3.0-2-gabc123", (0, 3, 0)), "notice reads a pin after a tag")
+    expect(pin("_commit: abc123def\n") is None, "notice skips a bare commit pin")
+    expect(pin("_src_path: x\n") is None, "notice skips a missing pin")
+    tags = "a\trefs/tags/v0.9.0\nb\trefs/tags/v0.10.0\nc\trefs/tags/v1.0.0-rc1\nd\trefs/tags/other\n"
+    expect(release_notice.newest_release(tags) == ("v0.10.0", (0, 10, 0)),
+           "notice picks the highest release tag, numerically, ignoring others")
+    action = (ROOT / ".github/actions/standards-check/action.yml").read_text()
+    step = action.split("release_notice.py")[0].rsplit("- shell:", 1)[1]
+    expect("continue-on-error: true" in step, "release notice step cannot fail the job")
+
+
+def run_notice(repo: Path, remote: str, summary: Path) -> tuple[int, str]:
+    """Run the release notice as the action does, with a job summary file."""
+    env = {**os.environ, "GITHUB_STEP_SUMMARY": str(summary)}
+    out = subprocess.run([sys.executable, str(ROOT / "scripts/release_notice.py"), str(repo), "--remote", remote],
+                         capture_output=True, text=True, env=env)
+    return out.returncode, out.stdout
+
+
 def main() -> int:
     version = (ROOT / "VERSION").read_text().strip()
     plugin = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
@@ -152,6 +178,9 @@ def main() -> int:
 
     print("session-link guard")
     check_session_links()
+
+    print("release notice")
+    check_release_notice_parsing()
 
     if shutil.which("copier") is None:
         print("copier not installed; skipping render tests")
@@ -230,6 +259,23 @@ def main() -> int:
             expect(f"{action}main\n" in pin,
                    f"{label} pins to standards-check@main ({[l for l in commit.splitlines() if '_commit' in l]})")
             expect(doc.format("main") in (dest / manifest_file).read_text(), f"{label} links registry doc at main")
+
+        print("release notice on a rendered project")
+        dest = Path(tmp) / "public-personal"
+        summary = Path(tmp) / "summary.md"
+        code, out = run_notice(dest, str(src), summary)
+        expect(code == 0 and "::warning" not in out and not summary.exists(), f"no notice on the newest release: {out.strip()}")
+        major, minor, _ = (int(x) for x in version.split("."))
+        newer = f"v{major}.{minor + 1}.0"
+        subprocess.run(["git", *GIT_ID, "-C", str(src), "tag", newer], check=True)
+        code, out = run_notice(dest, str(src), summary)
+        expect(code == 0 and f"::warning title=Standards update available::suna-standards {newer} is available; "
+               f"this repo is on v{version}." in out, f"notice warns of {newer}: {out.strip()}")
+        expect(summary.exists() and newer in summary.read_text(), "notice adds a job summary line")
+        code, out = run_notice(dest, str(Path(tmp) / "no-such-remote"), summary)
+        expect(code == 0 and "skipped" in out, f"notice skips when tags cannot be read: {out.strip()}")
+        code, out = run_notice(Path(tmp) / "no-such-project", str(src), summary)
+        expect(code == 0 and "skipped" in out, f"notice skips without copier answers: {out.strip()}")
 
         print("negative cases")
         dest = Path(tmp) / "public-personal"

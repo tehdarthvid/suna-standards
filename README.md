@@ -33,6 +33,7 @@ For people, any agent and any host.
 
 - **Enforcement:** the `standards-check` action runs on every pull request, wherever it came from (a local session, a cloud session, a person).
 - Local edits to shared files, a missing rules import and expired waivers fail it.
+- It warns, without failing, when a newer standards release exists than the one the project is pinned to. Best effort: it fires only when the check runs (pull requests, pushes to `main`, and the weekly scheduled run, which GitHub turns off in a public repo after 60 days without activity) ([ADR-0011](adr/0011-release-notice.md)).
 - **Limit:** private repos on GitHub Free cannot use rulesets, so there a failing check does not block the merge.
 - **Limit:** local-only repos have no CI. Run `/standards:align` instead.
 

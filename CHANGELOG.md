@@ -2,6 +2,11 @@
 
 All notable changes are listed here. Versions follow semver as defined in `README.md` ("Releasing").
 
+## 0.5.0 (2026-12-09)
+
+### Added
+- Release notice in the `standards-check` action: `scripts/release_notice.py` reads the project's pinned version (`_commit` in `.copier-answers.yml`) and the public repo's release tags with `git ls-remote`, no token. If a newer release exists, it posts a warning annotation and a job summary line ("suna-standards vX is available; this repo is on vY"). It never fails the job: no network, a pin that is not a release, or any other problem is a soft skip (ADR-0011). It is the interim drift signal until a scheduled `/standards:align` runs. Best effort: it fires only when a project's `standards` workflow runs (pull requests, pushes to `main`, the weekly scheduled run), and a project gets it only after one `copier update` to this release or later.
+
 ## 0.4.0 (2026-12-09)
 
 ### Changed
