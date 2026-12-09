@@ -25,9 +25,10 @@ import urllib.request
 # Deliberately narrow, so prose that names a prefix (a backticked `chan_`, `session_id`) does not
 # match. Real ids are a prefix plus a long run of id characters. Extend here, and only here.
 PATTERNS = {
-    # A bare product link (claude.ai/code) is fine; only paths that lead to a session, chat or project match.
-    "AI session or project link": re.compile(
-        r"claude\.ai/(?:code/(?:session_|projects?/)|chat/|projects?/|share/)", re.I),
+    # Any claude.ai URL, including the generic footer's link to the code product: the platform appends it,
+    # and once saved it stays in the description's edit history like a session link. Only a URL with a
+    # scheme matches, so prose that names the host or a path in backticks does not.
+    "AI platform link": re.compile(r"https?://(?:www\.)?claude\.ai/[\w-]", re.I),
     "session trailer": re.compile(r"^[ \t]*claude-session[ \t]*:", re.I | re.M),
     "session, project or thread id": re.compile(r"\b(?:session|chan|cmsg)_[0-9A-Za-z]{16,}"),
 }
