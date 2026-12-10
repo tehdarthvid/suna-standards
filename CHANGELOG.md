@@ -2,6 +2,11 @@
 
 All notable changes are listed here. Versions follow semver as defined in `README.md` ("Releasing").
 
+## Unreleased
+
+### Fixed
+- The pre-push hook's shell wrapper finds Python on Windows too. It tries `python3`, `python` and `py -3` in that order and uses the first that runs and is Python 3, so the app store's `python3` alias, which is on `PATH` but only says how to install Python, and a Python 2 are skipped. If none works, it still skips the check with a warning and lets the push through. Projects pick this up with `copier update` to the next release.
+
 ## 0.6.0 (2026-12-09)
 
 ### Added
