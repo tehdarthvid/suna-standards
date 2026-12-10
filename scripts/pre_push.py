@@ -133,7 +133,12 @@ def install() -> int:
 
 def main(argv: list[str]) -> int:
     if argv[:1] == ["--install"]:
-        return install()
+        try:
+            return install()
+        except (OSError, subprocess.CalledProcessError) as e:  # never fail a copier copy or update
+            print(f"pre-push hook: could not turn it on ({type(e).__name__}); skipped. "
+                  f"Later run: git config core.hooksPath {HOOKS_PATH}")
+            return 0
     try:
         commits = commits_to_push(sys.stdin.read().splitlines())
         found = [(sha, hits) for sha in commits if (hits := scan(sha))]

@@ -9,7 +9,9 @@
 5. The session-link guard finds links, trailers and ids, and leaves prose about them alone.
 6. The release notice warns when a newer release tag exists, and skips quietly otherwise.
 7. The pre-push hook ships with the template, turns itself on, and blocks a push whose commits hold
-   a session link, also when a later commit removed it, until the commits are rewritten.
+   a session link, also when a later commit removed it, until the commits are rewritten. Its shell
+   wrapper finds Python 3 as python3, python or py -3, skipping stubs that do not run. The Copier
+   task turns it on with Copier's own Python and never fails.
 """
 from __future__ import annotations
 
@@ -159,6 +161,37 @@ def run_notice(repo: Path, remote: str, summary: Path) -> tuple[int, str]:
     return out.returncode, out.stdout
 
 
+def check_hook_python(tmp: Path) -> None:
+    """The hook's wrapper uses the first python3, python or py -3 that runs Python 3, else skips."""
+    hooks = tmp / "hooks"
+    hooks.mkdir()
+    shutil.copy(ROOT / "template/.githooks/pre-push", hooks / "pre-push")
+    (hooks / "pre_push.py").write_text("import sys\nprint('ran', ' '.join(sys.argv[1:]))\n")
+    stubs = tmp / "stubs"
+    stubs.mkdir()
+
+    def stub(name: str, body: str) -> None:
+        (stubs / name).write_text("#!/bin/sh\n" + body + "\n")
+        (stubs / name).chmod(0o755)
+
+    def hook() -> subprocess.CompletedProcess:
+        env = {**os.environ, "PATH": f"{stubs}{os.pathsep}{os.environ['PATH']}"}
+        return subprocess.run(["sh", str(hooks / "pre-push"), "origin", "url"], capture_output=True, text=True,
+                              env=env, stdin=subprocess.DEVNULL)
+
+    # An app store alias: found on PATH, but only prints how to install Python.
+    stub("python3", "echo 'Python was not found; install it from the store.' >&2\nexit 9009")
+    stub("python", "exit 1")  # a Python 2: the version test exits 1
+    stub("py", f'[ "$1" = "-3" ] || exit 2\nshift\nexec "{sys.executable}" "$@"')
+    out = hook()
+    expect(out.returncode == 0 and out.stdout.strip() == "ran origin url",
+           "hook skips a store stub and a Python 2 and runs py -3")
+    stub("py", "exit 9009")
+    out = hook()
+    expect(out.returncode == 0 and "did not run" in out.stderr and "ran" not in out.stdout,
+           "hook skips with a warning when no candidate runs Python 3")
+
+
 def check_pre_push(tmp: Path, project: Path) -> None:
     """Install the rendered project's hook in a fresh clone and push through it."""
     hooks = project / ".githooks"
@@ -195,6 +228,12 @@ def check_pre_push(tmp: Path, project: Path) -> None:
     (work / ".git/hooks/pre-commit").unlink()
     subprocess.run([sys.executable, ".githooks/pre_push.py", "--install"], cwd=work, capture_output=True, check=True)
     expect(run("config", "--get", "core.hooksPath").stdout.strip() == ".githooks", "install sets core.hooksPath")
+    no_git = subprocess.run([sys.executable, ".githooks/pre_push.py", "--install"], cwd=work, capture_output=True,
+                            text=True, env={**os.environ, "PATH": str(tmp / "no-such-dir")})
+    expect(no_git.returncode == 0 and "skipped" in no_git.stdout, "install never fails, even without git")
+    task = yaml.safe_load((ROOT / "copier.yml").read_text())["_tasks"]
+    expect(task == [["{{ _copier_python }}", ".githooks/pre_push.py", "--install"]],
+           "copier task runs install with Copier's own Python, without a shell")
     run("remote", "add", "origin", str(remote))
     commit("Initial commit", "README.md", "demo\n")
     expect(run("push", "--quiet", "origin", "main", check=False).returncode == 0, "hook lets a clean push through")
@@ -249,6 +288,11 @@ def main() -> int:
 
     print("release notice")
     check_release_notice_parsing()
+
+    if os.name != "nt":
+        print("pre-push python lookup")
+        with tempfile.TemporaryDirectory() as tmp:
+            check_hook_python(Path(tmp))
 
     if shutil.which("copier") is None:
         print("copier not installed; skipping render tests")

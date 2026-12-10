@@ -13,8 +13,9 @@ _skip_if_exists:
   - .standards/waivers.yaml
 # Turns on the session-link pre-push hook in this clone (ADR-0012). Never fails the copy or update;
 # it leaves an existing core.hooksPath or existing hooks alone and says how to chain them.
+# Runs with the Python that runs Copier and without a shell, so it works on Windows too.
 _tasks:
-  - "command -v python3 >/dev/null 2>&1 && python3 .githooks/pre_push.py --install || true"
+  - ["{{ _copier_python }}", ".githooks/pre_push.py", "--install"]
 
 project_name:
   type: str
