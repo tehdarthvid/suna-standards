@@ -451,6 +451,16 @@ def main() -> int:
         checks = [(f["level"], f["check"]) for f in standards_check.run(dest, today)["findings"]]
         expect(("warn", "agent-config") in checks, "missing .claude/settings.json warns")
 
+        print("skip branches")
+        dest = Path(tmp) / "no-ai"
+        manifest = yaml.safe_load((dest / ".standards/manifest.yaml").read_text())
+        expect(manifest.get("skip_branches") == cases["no-ai"]["skip_branches"], "manifest records skip_branches")
+        for branch, level in (("main", "info"), ("gh-pages", "error"), ("release/1.0", "error"), ("release/1/x", "info")):
+            checks = [(f["level"], f["check"]) for f in standards_check.run(dest, today, default=branch)["findings"]]
+            expect((level, "skip-branches") in checks, f"default branch {branch}: skip-branches {level}")
+        public = yaml.safe_load((Path(tmp) / "public-personal/.standards/manifest.yaml").read_text())
+        expect(public.get("skip_branches") == [], "manifest records an empty skip_branches by default")
+
     print(f"{len(FAILURES)} failure(s)")
     return 1 if FAILURES else 0
 

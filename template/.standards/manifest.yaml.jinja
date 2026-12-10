@@ -11,5 +11,7 @@ tiers:
   core: true
   stacks: {{ stacks | to_json }}
   optional: {{ optional_rules | to_json }}
+# Branches whose pushes the CI check skips (ADR-0013). Nothing checks them on push; never the default branch.
+skip_branches: {{ (skip_branches if github_ci else []) | to_json }}
 # Where /standards:propose-standard sends drafts: "standards" (public PR) or "bboard" (scrub first).
 propose_via: {{ 'standards' if (visibility == 'public' and confidentiality == 'personal') else 'bboard' }}
