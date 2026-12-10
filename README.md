@@ -32,7 +32,7 @@ For people, any agent and any host.
 
 ### + GitHub CI
 
-- **Enforcement:** the `standards-check` action runs on every pull request, wherever it came from (a local session, a cloud session, a person), and on every push to any branch, so a repo that pushes straight to its default branch is checked too, whatever that branch is called ([ADR-0013](adr/0013-onboarding-gaps.md)).
+- **Enforcement:** the `standards-check` action runs on every pull request, wherever it came from (a local session, a cloud session, a person), and on every push to any branch (except deploy branches the project lists in `skip_branches`), so a repo that pushes straight to its default branch is checked too, whatever that branch is called ([ADR-0013](adr/0013-onboarding-gaps.md)).
 - Local edits to shared files, a missing rules import and expired waivers fail it.
 - It warns, without failing, when a newer standards release exists than the one the project is pinned to. Best effort: it fires only when the check runs (pull requests, pushes to any branch, and the weekly scheduled run, which GitHub turns off in a public repo after 60 days without activity) ([ADR-0011](adr/0011-release-notice.md)).
 - **Limit:** private repos on GitHub Free cannot use rulesets, so there a failing check does not block the merge.
@@ -59,7 +59,7 @@ Onboarding does not set up credentials. Scoped agent tokens and signing keys are
 
 In Claude Code with the plugin, run `/standards:onboard [vX.Y.Z]` in the project: it walks through every step below and asks before it touches agent configuration. By hand:
 
-1. On a new branch, run `copier copy --trust --vcs-ref vX.Y.Z gh:tehdarthvid/suna-standards .` (Copier 9.4 or later) and answer the questions. The task it runs turns on the pre-push hook in this clone; every other clone needs `git config core.hooksPath .githooks` once.
+1. On a new branch, run `copier copy --trust --vcs-ref vX.Y.Z gh:tehdarthvid/suna-standards .` (Copier 9.4 or later) and answer the questions. If the repo has deploy or release branches that strip files the check needs (such as `CLAUDE.md`), list them for `skip_branches`, so pushes to them do not fail the check. The task it runs turns on the pre-push hook in this clone; every other clone needs `git config core.hooksPath .githooks` once.
 2. If the project already had a `CLAUDE.md` or `AGENTS.md`, Copier kept it: add the line `@.standards/rules/README.md` near its top. If it already had a `CONTRIBUTING.md`, point it to `.standards/rules/README.md`.
 3. If the project formats with Prettier: the generated files are Prettier-clean with Prettier's default settings ([ADR-0013](adr/0013-onboarding-gaps.md)). If the project's Prettier settings differ from the defaults, add the generated files to `.prettierignore`, so a formatting run never edits them (the check treats that as a local edit):
    ```
@@ -68,7 +68,7 @@ In Claude Code with the plugin, run `/standards:onboard [vX.Y.Z]` in the project
    .github/workflows/standards.yml
    .github/workflows/no-session-links.yml
    ```
-4. Open a pull request (or, in a local-only repo, run the check from a checkout of this repo: `python3 scripts/standards_check.py <project>`). The `standards` workflow runs the check on pull requests, on pushes to any branch and weekly.
+4. Open a pull request (or, in a local-only repo, run the check from a checkout of this repo: `python3 scripts/standards_check.py <project>`). The `standards` workflow runs the check on pull requests, on pushes to any branch except those in `skip_branches`, and weekly.
 5. **Hand over the registry entry.** Last, fill in the project's [registry entry](docs/registry.md), every field, with `onboarded` set to today, and give it to a bboard session to add to `registry.yaml`. The project never writes the registry itself. Onboarding happens once per repo, so this step is the one that gets forgotten.
 
 The rest of this README is the detail: how a change travels, what lives where, and how releases work.

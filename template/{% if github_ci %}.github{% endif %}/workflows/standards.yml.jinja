@@ -6,8 +6,13 @@ on:
   # Every branch, so direct pushes are checked whatever the default branch is called (ADR-0013).
   # A push to a pull request's branch runs the check twice, once per event: cheap, and no skipped
   # job ever stands in for a failed one under the same check name. Tag pushes do not run it.
+  # Branches to skip (deploy branches that strip files) come from the `skip_branches` answer.
   push:
+{%- if skip_branches %}
+    branches-ignore: {{ skip_branches | to_json }}
+{%- else %}
     branches: ["**"]
+{%- endif %}
   schedule:
     - cron: "17 1 * * 1" # Mondays 01:17 UTC (09:17 Manila): catches expiring waivers
 

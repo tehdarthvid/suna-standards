@@ -35,6 +35,7 @@ Every direct push to the branch a project ships from is checked, whatever it is 
 ## Decision
 
 - **Trigger:** option 3, `push` on `branches: ["**"]` (branches only, so tag pushes do not run it), next to `pull_request` and the weekly schedule. The duplicate run costs seconds and needs no default-branch lookup. It also checks a branch pushed without a pull request, which is no harm.
+- **Branches to skip:** a deploy or release branch that strips files the check needs (for example, a build that drops `CLAUDE.md`) would fail the check on every push to it. A Copier question, `skip_branches` (a YAML list, empty by default, asked only with GitHub CI), turns into `branches-ignore` in place of `branches: ["**"]` (GitHub allows only one of the two per event). It stays generated, so `copier update` keeps it, and it is explicit: the check never decides on its own to skip, which would hide a real misconfiguration such as a missing `CLAUDE.md` on a working branch. `/standards:onboard` asks about such branches.
 - **Prettier:** option 2. The template writes YAML comments with one space, a final newline, a blank line after each rule id comment, and `.copier-answers.yml` as one JSON value per key, which is valid YAML that Prettier leaves alone (Copier reads it back as YAML). The selftest runs Prettier's `--check` with default settings on every rendered answer set; without Prettier on `PATH` it runs a pinned version through `npx`, which CI runners have. README "Onboarding a project" lists the generated files to add to `.prettierignore` where a project's Prettier settings are not the defaults.
 - **Registry handoff:** `/standards:onboard` ends with the entry in a code block, every field filled (`onboarded` set to the day of onboarding and a confirmed `description`), and one line asking the user to give it to a bboard session. README "Onboarding a project" ends the same way for onboarding by hand.
 
@@ -43,6 +44,7 @@ This amends ADR-0011's list of runs that carry the release notice: pushes to any
 ## Consequences
 
 - Projects pick up all three with `copier update` to the next release. That update reformats the rule files and `.copier-answers.yml` once.
+- A branch in `skip_branches` is not checked on push at all; pull requests from it still are. Keep the list to branches that only receive deploy output.
 - A pull request's checks list shows the `standards` check twice, once for `push` and once for `pull_request`.
 - A rule file must stay Prettier-clean: the selftest fails if a template change breaks that. A new Prettier major can change its defaults; bump `PRETTIER_VERSION` in the selftest.
 - The registry handoff is still the user's step: this repo never writes the registry (ADR-0003).

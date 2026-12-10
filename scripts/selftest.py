@@ -326,7 +326,7 @@ def main() -> int:
         "local-infra": dict(project_name="homelab", visibility="local-only", confidentiality="personal",
                             stacks=["self-hosted-infra"], optional_rules=[]),
         "no-ai": dict(project_name="plain", visibility="public", confidentiality="personal",
-                      stacks=[], optional_rules=[], ai_assisted=False),
+                      stacks=[], optional_rules=[], ai_assisted=False, skip_branches=["gh-pages", "release/*"]),
     }
     today = dt.date(2026, 12, 4)
     with tempfile.TemporaryDirectory() as tmp:
@@ -368,15 +368,18 @@ def main() -> int:
             expect(all(recorded.get(k) == v for k, v in answers.items()) and recorded.get("_commit") == f"v{version}",
                    f"answers file reads back as YAML: {recorded}")
             check_prettier(dest)
+            if has_ci:
+                triggers = yaml.safe_load((dest / ".github/workflows/standards.yml").read_text())[True]  # `on` reads as true
+                skip = answers.get("skip_branches", [])
+                push = {"branches-ignore": skip} if skip else {"branches": ["**"]}
+                expect(triggers.get("push") == push and "pull_request" in triggers and "schedule" in triggers,
+                       f"standards runs on pull requests, the schedule and pushes {push}: {triggers}")
 
         print("CI pin")
         workflow = ".github/workflows/standards.yml"
         action = "tehdarthvid/suna-standards/.github/actions/standards-check@"
         pinned = (Path(tmp) / "public-personal" / workflow).read_text()
         expect(f"{action}v{version}\n" in pinned, f"release tag pins to standards-check@v{version}")
-        triggers = yaml.safe_load(pinned)[True]  # PyYAML reads the key `on` as true
-        expect(triggers.get("push") == {"branches": ["**"]} and "pull_request" in triggers and "schedule" in triggers,
-               f"standards runs on pushes to every branch, pull requests and the schedule: {triggers}")
         guard_workflow = ".github/workflows/no-session-links.yml"
         guard_action = "tehdarthvid/suna-standards/.github/actions/no-session-links@"
         guard = (Path(tmp) / "public-personal" / guard_workflow).read_text()
