@@ -10,7 +10,8 @@
 6. The release notice warns when a newer release tag exists, and skips quietly otherwise.
 7. The pre-push hook ships with the template, turns itself on, and blocks a push whose commits hold
    a session link, also when a later commit removed it, until the commits are rewritten. Its shell
-   wrapper finds Python 3 as python3, python or py -3, skipping stubs that do not run.
+   wrapper finds Python 3 as python3, python or py -3, skipping stubs that do not run. The Copier
+   task turns it on with Copier's own Python and never fails.
 """
 from __future__ import annotations
 
@@ -227,6 +228,12 @@ def check_pre_push(tmp: Path, project: Path) -> None:
     (work / ".git/hooks/pre-commit").unlink()
     subprocess.run([sys.executable, ".githooks/pre_push.py", "--install"], cwd=work, capture_output=True, check=True)
     expect(run("config", "--get", "core.hooksPath").stdout.strip() == ".githooks", "install sets core.hooksPath")
+    no_git = subprocess.run([sys.executable, ".githooks/pre_push.py", "--install"], cwd=work, capture_output=True,
+                            text=True, env={**os.environ, "PATH": str(tmp / "no-such-dir")})
+    expect(no_git.returncode == 0 and "skipped" in no_git.stdout, "install never fails, even without git")
+    task = yaml.safe_load((ROOT / "copier.yml").read_text())["_tasks"]
+    expect(task == [["{{ _copier_python }}", ".githooks/pre_push.py", "--install"]],
+           "copier task runs install with Copier's own Python, without a shell")
     run("remote", "add", "origin", str(remote))
     commit("Initial commit", "README.md", "demo\n")
     expect(run("push", "--quiet", "origin", "main", check=False).returncode == 0, "hook lets a clean push through")
