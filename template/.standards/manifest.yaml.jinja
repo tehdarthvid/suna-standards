@@ -4,9 +4,9 @@
 # https://github.com/tehdarthvid/suna-standards/blob/{% set ref = (_copier_answers._commit or '') | string %}{{ ref if (ref.startswith('v') and ref.count('.') == 2 and '-' not in ref) else 'main' }}/docs/registry.md
 schema_version: 1
 name: {{ project_name }}
-visibility: {{ visibility }}          # public | private | local-only
-confidentiality: {{ confidentiality }}  # personal | client
-ai_assisted: {{ ai_assisted | lower }}       # true: CLAUDE.md or AGENTS.md must import .standards/rules/README.md
+visibility: {{ visibility }} # public | private | local-only
+confidentiality: {{ confidentiality }} # personal | client
+ai_assisted: {{ ai_assisted | lower }} # true: CLAUDE.md or AGENTS.md must import .standards/rules/README.md
 tiers:
   core: true
   stacks: {{ stacks | to_json }}

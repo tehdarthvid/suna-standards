@@ -264,6 +264,26 @@ def check_pre_push(tmp: Path, project: Path) -> None:
     expect(run("push", "--quiet", "origin", ":feature", check=False).returncode == 0, "deleting a branch is not blocked")
 
 
+PRETTIER_VERSION = "3.10.2"  # used through npx when prettier is not on PATH
+
+
+def check_prettier(dest: Path) -> None:
+    """Generated files are Prettier-clean with default settings (ADR-0013)."""
+    if shutil.which("prettier"):
+        prettier = ["prettier"]
+    elif shutil.which("npx"):
+        prettier = ["npx", "--yes", f"prettier@{PRETTIER_VERSION}"]
+    else:
+        expect(not os.environ.get("CI"), "prettier or npx available in CI")
+        print("  note neither prettier nor npx found; skipping the formatting check")
+        return
+    result = subprocess.run([*prettier, "--check", "--no-config", "--no-editorconfig", "."],
+                            cwd=dest, capture_output=True, text=True)
+    unclean = [l.removeprefix("[warn] ") for l in result.stdout.splitlines() + result.stderr.splitlines()
+               if l.startswith("[warn] ") and not l.startswith("[warn] Code style")]
+    expect(result.returncode == 0, f"generated files are Prettier-clean: {unclean or result.stderr.strip()}")
+
+
 def main() -> int:
     version = (ROOT / "VERSION").read_text().strip()
     plugin = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
@@ -344,12 +364,19 @@ def main() -> int:
             expect(imports == [r for r in rules if r != "README.md"], f"index imports every rule file: {imports}")
             expect(f"propose_via: {expected_via}" in manifest, f"propose_via {expected_via}")
             expect(f"- **`{expected_via}`**" in propose_skill, f"propose-standard routes propose_via {expected_via}")
+            recorded = yaml.safe_load((dest / ".copier-answers.yml").read_text())
+            expect(all(recorded.get(k) == v for k, v in answers.items()) and recorded.get("_commit") == f"v{version}",
+                   f"answers file reads back as YAML: {recorded}")
+            check_prettier(dest)
 
         print("CI pin")
         workflow = ".github/workflows/standards.yml"
         action = "tehdarthvid/suna-standards/.github/actions/standards-check@"
         pinned = (Path(tmp) / "public-personal" / workflow).read_text()
         expect(f"{action}v{version}\n" in pinned, f"release tag pins to standards-check@v{version}")
+        triggers = yaml.safe_load(pinned)[True]  # PyYAML reads the key `on` as true
+        expect(triggers.get("push") == {"branches": ["**"]} and "pull_request" in triggers and "schedule" in triggers,
+               f"standards runs on pushes to every branch, pull requests and the schedule: {triggers}")
         guard_workflow = ".github/workflows/no-session-links.yml"
         guard_action = "tehdarthvid/suna-standards/.github/actions/no-session-links@"
         guard = (Path(tmp) / "public-personal" / guard_workflow).read_text()

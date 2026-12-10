@@ -1,2 +1,5 @@
 # Written by Copier. Do not edit: run `copier update` instead.
-{{ _copier_answers|to_nice_yaml -}}
+# One JSON value per key (valid YAML), so the file is Prettier-clean as written.
+{% for key, value in _copier_answers | dictsort -%}
+{{ key }}: {{ value | to_json }}
+{% endfor -%}

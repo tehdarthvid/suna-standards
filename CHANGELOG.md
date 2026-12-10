@@ -4,6 +4,13 @@ All notable changes are listed here. Versions follow semver as defined in `READM
 
 ## Unreleased
 
+### Changed
+- The generated `standards` workflow runs on pushes to every branch, not only `main`, next to pull requests and the weekly run (ADR-0013). A repo whose default branch has another name, or that pushes straight to it, gets those pushes checked. Tag pushes do not run it. A push to a pull request's branch runs the check once per event; no skipped job stands in for a failed one. The release notice fires on these runs too (ADR-0011, amended).
+- Generated files are Prettier-clean with Prettier's default settings (ADR-0013): one space before YAML comments, a final newline in the manifest, a blank line after each rule id comment, and `.copier-answers.yml` written as one JSON value per key, which is valid YAML. The selftest runs `prettier --check` on every rendered answer set, through `npx` at a pinned version when Prettier is not installed. README "Onboarding a project" lists what to add to `.prettierignore` where a project's Prettier settings differ.
+- Onboarding ends with the registry handoff (ADR-0013): `/standards:onboard` prints the bboard registry entry last, every field filled with `onboarded` set to that day, ready to paste, and one line asking to give it to a bboard session. A new README section, "Onboarding a project", gives the steps by hand and ends the same way.
+
+Projects pick these up with `copier update` to the next release; that update reformats the rule files and `.copier-answers.yml` once.
+
 ### Fixed
 - The pre-push hook's shell wrapper finds Python on Windows too. It tries `python3`, `python` and `py -3` in that order and uses the first that runs and is Python 3, so the app store's `python3` alias, which is on `PATH` but only says how to install Python, and a Python 2 are skipped. If none works, it still skips the check with a warning and lets the push through.
 - The Copier task that turns the hook on now runs `pre_push.py --install` with the Python that runs Copier, and without a shell, in place of a shell line that needed `python3`. So it works on Windows too, and `--install` never fails a copy or update, also when git cannot run.
