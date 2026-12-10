@@ -21,7 +21,7 @@ All fields are required. No other fields are allowed.
 
 Five fields copy the manifest as they are. `description` is the one field the manifest does not hold: draft it from the repo's GitHub description or README, and have the owner confirm it.
 
-The bboard repo writes `registry.yaml`, never the onboarded project: `/standards:onboard` prints the entry, and the owner adds it from a bboard session.
+The bboard repo writes `registry.yaml`, never the onboarded project: `/standards:onboard` ends by printing the entry, ready to paste, with an ask to give it to a bboard session (README, "Onboarding a project", step 5, for onboarding by hand).
 
 ## Example
 

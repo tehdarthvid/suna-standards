@@ -264,6 +264,26 @@ def check_pre_push(tmp: Path, project: Path) -> None:
     expect(run("push", "--quiet", "origin", ":feature", check=False).returncode == 0, "deleting a branch is not blocked")
 
 
+PRETTIER_VERSION = "3.10.2"  # used through npx when prettier is not on PATH
+
+
+def check_prettier(dest: Path) -> None:
+    """Generated files are Prettier-clean with default settings (ADR-0013)."""
+    if shutil.which("prettier"):
+        prettier = ["prettier"]
+    elif shutil.which("npx"):
+        prettier = ["npx", "--yes", f"prettier@{PRETTIER_VERSION}"]
+    else:
+        expect(not os.environ.get("CI"), "prettier or npx available in CI")
+        print("  note neither prettier nor npx found; skipping the formatting check")
+        return
+    result = subprocess.run([*prettier, "--check", "--no-config", "--no-editorconfig", "."],
+                            cwd=dest, capture_output=True, text=True)
+    unclean = [l.removeprefix("[warn] ") for l in result.stdout.splitlines() + result.stderr.splitlines()
+               if l.startswith("[warn] ") and not l.startswith("[warn] Code style")]
+    expect(result.returncode == 0, f"generated files are Prettier-clean: {unclean or result.stderr.strip()}")
+
+
 def main() -> int:
     version = (ROOT / "VERSION").read_text().strip()
     plugin = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
@@ -306,7 +326,7 @@ def main() -> int:
         "local-infra": dict(project_name="homelab", visibility="local-only", confidentiality="personal",
                             stacks=["self-hosted-infra"], optional_rules=[]),
         "no-ai": dict(project_name="plain", visibility="public", confidentiality="personal",
-                      stacks=[], optional_rules=[], ai_assisted=False),
+                      stacks=[], optional_rules=[], ai_assisted=False, skip_branches=["gh-pages", "release/*"]),
     }
     today = dt.date(2026, 12, 4)
     with tempfile.TemporaryDirectory() as tmp:
@@ -344,6 +364,16 @@ def main() -> int:
             expect(imports == [r for r in rules if r != "README.md"], f"index imports every rule file: {imports}")
             expect(f"propose_via: {expected_via}" in manifest, f"propose_via {expected_via}")
             expect(f"- **`{expected_via}`**" in propose_skill, f"propose-standard routes propose_via {expected_via}")
+            recorded = yaml.safe_load((dest / ".copier-answers.yml").read_text())
+            expect(all(recorded.get(k) == v for k, v in answers.items()) and recorded.get("_commit") == f"v{version}",
+                   f"answers file reads back as YAML: {recorded}")
+            check_prettier(dest)
+            if has_ci:
+                triggers = yaml.safe_load((dest / ".github/workflows/standards.yml").read_text())[True]  # `on` reads as true
+                skip = answers.get("skip_branches", [])
+                push = {"branches-ignore": skip} if skip else {"branches": ["**"]}
+                expect(triggers.get("push") == push and "pull_request" in triggers and "schedule" in triggers,
+                       f"standards runs on pull requests, the schedule and pushes {push}: {triggers}")
 
         print("CI pin")
         workflow = ".github/workflows/standards.yml"
@@ -420,6 +450,16 @@ def main() -> int:
         settings.unlink()
         checks = [(f["level"], f["check"]) for f in standards_check.run(dest, today)["findings"]]
         expect(("warn", "agent-config") in checks, "missing .claude/settings.json warns")
+
+        print("skip branches")
+        dest = Path(tmp) / "no-ai"
+        manifest = yaml.safe_load((dest / ".standards/manifest.yaml").read_text())
+        expect(manifest.get("skip_branches") == cases["no-ai"]["skip_branches"], "manifest records skip_branches")
+        for branch, level in (("main", "info"), ("gh-pages", "error"), ("release/1.0", "error"), ("release/1/x", "info")):
+            checks = [(f["level"], f["check"]) for f in standards_check.run(dest, today, default=branch)["findings"]]
+            expect((level, "skip-branches") in checks, f"default branch {branch}: skip-branches {level}")
+        public = yaml.safe_load((Path(tmp) / "public-personal/.standards/manifest.yaml").read_text())
+        expect(public.get("skip_branches") == [], "manifest records an empty skip_branches by default")
 
     print(f"{len(FAILURES)} failure(s)")
     return 1 if FAILURES else 0

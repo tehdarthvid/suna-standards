@@ -8,6 +8,8 @@ Checks:
   loader       AI-assisted projects: CLAUDE.md or AGENTS.md imports .standards/rules/README.md
   waivers      reason and expiry present, rule id known, not expired (warn 30 days before)
   assessments  next_review dates that have passed
+  skip-branches the manifest's `skip_branches` (pushes the CI check skips) is a list of branch names and does
+               not cover the default branch (read from the GitHub event in CI, else origin/HEAD; ADR-0013)
   agent-config AI-assisted projects: .claude/settings.json still has the template's rules on agent config
                (warn only for now; ADR-0007)
 
@@ -21,7 +23,9 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -168,6 +172,47 @@ def check_loader(repo: Path, report: Report, manifest: dict) -> None:
                "shared rules. Add it on its own line (not inside backticks), or set ai_assisted: false in the manifest.")
 
 
+def default_branch(repo: Path) -> str | None:
+    """The repo's default branch: from the GitHub Actions event, else origin/HEAD. None if unknown."""
+    event = os.environ.get("GITHUB_EVENT_PATH")
+    if event:
+        try:
+            branch = json.loads(Path(event).read_text(encoding="utf-8")).get("repository", {}).get("default_branch")
+            if isinstance(branch, str) and branch:
+                return branch
+        except (OSError, ValueError, AttributeError):
+            pass
+    try:
+        ref = subprocess.run(["git", "-C", str(repo), "symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"],
+                             capture_output=True, text=True, timeout=10).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return ref.removeprefix("refs/remotes/origin/") or None
+
+
+def branch_pattern(pattern: str) -> re.Pattern:
+    """GitHub's branch filter glob, simplified: `**` any text, `*` any text but `/`, the rest literal."""
+    parts = re.split(r"(\*\*|\*)", pattern)
+    return re.compile("".join(".*" if p == "**" else "[^/]*" if p == "*" else re.escape(p) for p in parts))
+
+
+def check_skip_branches(report: Report, manifest: dict, default: str | None) -> None:
+    skip = manifest.get("skip_branches", [])
+    if not isinstance(skip, list) or not all(isinstance(b, str) and b for b in skip):
+        report.add("error", "skip-branches", "manifest.yaml `skip_branches` must be a list of branch names.")
+        return
+    if not skip:
+        return
+    hits = [b for b in skip if default and branch_pattern(b).fullmatch(default)]
+    if hits:
+        report.add("error", "skip-branches",
+                   f"skip_branches {hits} covers the default branch `{default}`, so direct pushes to it are never "
+                   "checked. Skip only deploy or release branches; run `copier update` with a new answer.")
+    else:
+        report.add("info", "skip-branches",
+                   f"Pushes to {skip} are not checked (skip_branches). Keep the list to deploy or release branches.")
+
+
 def check_waivers(repo: Path, report: Report, today: dt.date) -> None:
     data = load_yaml(repo / ".standards" / "waivers.yaml", report, "waivers")
     if not data:
@@ -240,7 +285,7 @@ def check_agent_config(repo: Path, report: Report, manifest: dict) -> None:
                    missing=missing)
 
 
-def run(repo: Path, today: dt.date) -> dict:
+def run(repo: Path, today: dt.date, default: str | None = None) -> dict:
     report = Report()
     manifest = check_manifest(repo, report)
     version = check_version(repo, report)
@@ -248,6 +293,7 @@ def run(repo: Path, today: dt.date) -> dict:
     check_loader(repo, report, manifest)
     check_waivers(repo, report, today)
     check_assessments(repo, report, today)
+    check_skip_branches(report, manifest, default or default_branch(repo))
     check_agent_config(repo, report, manifest)
     return {
         "project": manifest.get("name"),

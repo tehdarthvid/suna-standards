@@ -4,12 +4,14 @@
 # https://github.com/tehdarthvid/suna-standards/blob/{% set ref = (_copier_answers._commit or '') | string %}{{ ref if (ref.startswith('v') and ref.count('.') == 2 and '-' not in ref) else 'main' }}/docs/registry.md
 schema_version: 1
 name: {{ project_name }}
-visibility: {{ visibility }}          # public | private | local-only
-confidentiality: {{ confidentiality }}  # personal | client
-ai_assisted: {{ ai_assisted | lower }}       # true: CLAUDE.md or AGENTS.md must import .standards/rules/README.md
+visibility: {{ visibility }} # public | private | local-only
+confidentiality: {{ confidentiality }} # personal | client
+ai_assisted: {{ ai_assisted | lower }} # true: CLAUDE.md or AGENTS.md must import .standards/rules/README.md
 tiers:
   core: true
   stacks: {{ stacks | to_json }}
   optional: {{ optional_rules | to_json }}
+# Branches whose pushes the CI check skips (ADR-0013). Nothing checks them on push; never the default branch.
+skip_branches: {{ (skip_branches if github_ci else []) | to_json }}
 # Where /standards:propose-standard sends drafts: "standards" (public PR) or "bboard" (scrub first).
 propose_via: {{ 'standards' if (visibility == 'public' and confidentiality == 'personal') else 'bboard' }}

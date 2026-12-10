@@ -1,7 +1,7 @@
 # ADR-0011: Release notice in the standards check
 
 - Status: Accepted
-- Date: 2026-12-09
+- Date: 2026-12-09 (amended 2026-12-10: the workflow runs on pushes to any branch, ADR-0013)
 - Tier: n/a (CI action; no rule changes)
 - Semver impact: minor (a new warn-only step in the `standards-check` action)
 
@@ -38,7 +38,7 @@ The notice is an interim signal. A scheduled `/standards:align` remains the plan
 
 ## Consequences
 
-- Best effort: it fires only when the project's `standards` workflow runs: pull requests, pushes to `main`, and the weekly scheduled run. GitHub turns off scheduled workflows in a public repo after 60 days without activity, so a long-idle repo does not hear of a release.
+- Best effort: it fires only when the project's `standards` workflow runs: pull requests, pushes to any branch (ADR-0013; at first only `main`), and the weekly scheduled run. GitHub turns off scheduled workflows in a public repo after 60 days without activity, so a long-idle repo does not hear of a release.
 - A project gets the notice only after one `copier update` to a release that includes it, since the workflow runs the action at the project's pin.
 - Local-only repos have no CI and get no notice; `/standards:align` still covers them.
 - The step adds one network call per run to github.com. A failure there costs a skipped notice, nothing else.

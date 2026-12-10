@@ -65,3 +65,16 @@ github_ci:
   help: Add the standards-check CI workflow?
   default: "{{ visibility != 'local-only' }}"
   when: "{{ visibility != 'local-only' }}"
+
+skip_branches:
+  type: yaml
+  help: >-
+    Branches the standards check should not run on when pushed, as a YAML list, e.g. ["gh-pages"].
+    For deploy or release branches that strip files the check needs, such as CLAUDE.md. Empty: check every branch.
+    Risk: nothing checks direct pushes to a listed branch, so drift there goes unnoticed. List only branches whose
+    content is built from a checked branch; never the default branch (the check fails if it is listed).
+  default: []
+  when: "{{ github_ci }}"
+  validator: >-
+    {% if skip_branches is string or skip_branches is mapping or skip_branches is not iterable
+    or skip_branches | reject('string') | list or '' in skip_branches %}A list of branch names{% endif %}
