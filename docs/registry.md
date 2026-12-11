@@ -8,20 +8,20 @@ The format is defined by [`schemas/registry.schema.json`](../schemas/registry.sc
 
 All fields are required. No other fields are allowed.
 
-| Field | Value | Where it comes from |
-|---|---|---|
-| `name` | Short project name. For client work, the alias, never the client's name | `name` in `.standards/manifest.yaml` |
-| `description` | One line on what the project is. For client work, describe it under the alias, never naming or identifying the client | drafted from the repo's GitHub description or README, confirmed by the owner |
-| `repo` | `owner/repo` for a GitHub repo, `local:<machine>:<path>` for a local-only repo | the repo's remote, or where it lives |
-| `visibility` | `public`, `private` or `local-only` | `visibility` in the manifest |
-| `confidentiality` | `personal` or `client` | `confidentiality` in the manifest |
-| `stacks` | List of `web`, `self-hosted-infra`; `[]` for none | `tiers.stacks` in the manifest |
-| `ai_assisted` | `true` or `false` | `ai_assisted` in the manifest |
-| `onboarded` | Date the project was onboarded, `YYYY-MM-DD` | the onboarding PR |
+| Field             | Value                                                                                                                 | Where it comes from                                                          |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `name`            | Short project name. For client work, the alias, never the client's name                                               | `name` in `.standards/manifest.yaml`                                         |
+| `description`     | One line on what the project is. For client work, describe it under the alias, never naming or identifying the client | drafted from the repo's GitHub description or README, confirmed by the owner |
+| `repo`            | `owner/repo` for a GitHub repo, `local:<machine>:<path>` for a local-only repo                                        | the repo's remote, or where it lives                                         |
+| `visibility`      | `public`, `private` or `local-only`                                                                                   | `visibility` in the manifest                                                 |
+| `confidentiality` | `personal` or `client`                                                                                                | `confidentiality` in the manifest                                            |
+| `stacks`          | List of `web`, `self-hosted-infra`; `[]` for none                                                                     | `tiers.stacks` in the manifest                                               |
+| `ai_assisted`     | `true` or `false`                                                                                                     | `ai_assisted` in the manifest                                                |
+| `onboarded`       | Date the project was onboarded, `YYYY-MM-DD`                                                                          | the onboarding PR                                                            |
 
 Five fields copy the manifest as they are. `description` is the one field the manifest does not hold: draft it from the repo's GitHub description or README, and have the owner confirm it.
 
-The bboard repo writes `registry.yaml`, never the onboarded project: `/standards:onboard` ends by printing the entry, ready to paste, with an ask to give it to a bboard session (README, "Onboarding a project", step 5, for onboarding by hand).
+The bboard repo writes `registry.yaml`, never the onboarded project: `/standards:onboard` ends by printing the entry, ready to paste, with an ask to give it to a bboard session ([ONBOARDING.md](../ONBOARDING.md), step 11, for onboarding without the plugin).
 
 ## Example
 
