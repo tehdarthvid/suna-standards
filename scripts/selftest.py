@@ -255,6 +255,19 @@ def check_pre_push(tmp: Path, project: Path) -> None:
     out = run("push", "--quiet", "origin", "feature", check=False)
     expect(out.returncode != 0 and "docs/a.md" in out.stderr, "hook blocks a link added in a file")
     run("reset", "--quiet", "--hard", "origin/feature")
+    commit(f"Add {link}")
+    out = run("push", "--quiet", "origin", "feature", check=False)
+    short = run("rev-parse", "--short", "HEAD").stdout.strip()
+    expect(out.returncode != 0 and f"{short}: AI platform link in commit message" in out.stderr,
+           "hook names a commit-message hit by its short SHA")
+    expect(link not in out.stderr and fake_id not in out.stderr and "Add " not in out.stderr,
+           "hook does not print a subject that holds the matched text")
+    run("reset", "--quiet", "--hard", "origin/feature")
+    commit("Add a note", f"notes/session_{fake_id}.md", f"see {link}\n")
+    out = run("push", "--quiet", "origin", "feature", check=False)
+    expect(out.returncode != 0 and "a file whose path holds a link or id" in out.stderr and fake_id not in out.stderr,
+           "hook does not print a file path that holds the matched text")
+    run("reset", "--quiet", "--hard", "origin/feature")
     commit("Update rules", ".standards/rules/core.md", f"quoted: {link}\n")
     expect(run("push", "--quiet", "origin", "feature", check=False).returncode == 0,
            "hook skips generated rule files")

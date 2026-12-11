@@ -14,8 +14,9 @@ Projects pick these up with `copier update` to the next release; that update ref
 ### Fixed
 - The pre-push hook's shell wrapper finds Python on Windows too. It tries `python3`, `python` and `py -3` in that order and uses the first that runs and is Python 3, so the app store's `python3` alias, which is on `PATH` but only says how to install Python, and a Python 2 are skipped. If none works, it still skips the check with a warning and lets the push through.
 - The Copier task that turns the hook on now runs `pre_push.py --install` with the Python that runs Copier, and without a shell, in place of a shell line that needed `python3`. So it works on Windows too, and `--install` never fails a copy or update, also when git cannot run.
+- The pre-push hook no longer shows the matched text, as ADR-0012 requires. It printed each blocked commit's subject line, so a link or id in the subject showed on screen. It now names a hit by the commit's short SHA and where it is (`commit message` or the file's path), and a file whose own path holds a link or id is not named. The selftest checks both.
 
-Projects pick both up with `copier update` to the next release.
+Projects pick these up with `copier update` to the next release.
 
 ## 0.6.0 (2026-12-09)
 
