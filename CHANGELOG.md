@@ -4,6 +4,10 @@ All notable changes are listed here. Versions follow semver as defined in `READM
 
 ## Unreleased
 
+### Added
+
+- `ONBOARDING.md`: the onboarding steps, written as instructions an agent session follows on its own, without the plugin, so a local, cloud or remote session can onboard a repo from one line: "Read `<raw URL of ONBOARDING.md at a release tag>` and onboard this repo." It takes the steps of `/standards:onboard` as they are: assess the repo and ask only project-specific choices, Copier with the answers, approval for the agent config rules, the pre-push hook, the standards check, a pull request under `core.no-claude-links`, and the registry entry handed to bboard last. README "Onboarding a project" now points to it as the one home for the steps.
+
 ### Changed
 
 - README, wording only: CI checks are described as detecting, not enforcing. A new Security subsection, "What is a hard control", names the only two hard controls (the token boundary and the signed release) and sorts the rest into detects, guards and instructions. ADR-0010's table now lists owner review before merge as best effort, since an agent token has the owner's admin bypass.

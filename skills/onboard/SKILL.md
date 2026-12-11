@@ -38,7 +38,11 @@ The standards repo is `tehdarthvid/suna-standards`. This plugin's files are at `
    {
      "extraKnownMarketplaces": {
        "suna": {
-         "source": { "source": "github", "repo": "tehdarthvid/suna-standards", "ref": "stable" },
+         "source": {
+           "source": "github",
+           "repo": "tehdarthvid/suna-standards",
+           "ref": "stable"
+         },
          "autoUpdate": true
        }
      },
@@ -46,7 +50,7 @@ The standards repo is `tehdarthvid/suna-standards`. This plugin's files are at `
    }
    ```
    Tell the user that on each machine they must trust the folder once and run `claude plugin install standards@suna --scope project`, and that cloud sessions do not pick this up (see the standards README, "Where each piece reaches").
-9. **Prettier.** If the project uses Prettier (a `.prettierrc*`, a `prettier` key in `package.json`, or a `prettier` dependency), run its check on the generated files. They are clean with Prettier's default settings; if the project's settings differ and the check complains, add the generated files to `.prettierignore` (the list is in the standards README, "Onboarding a project") instead of formatting them: a formatted rule file counts as a local edit.
+9. **Prettier.** If the project uses Prettier (a `.prettierrc*`, a `prettier` key in `package.json`, or a `prettier` dependency), run its check on the generated files. They are clean with Prettier's default settings; if the project's settings differ and the check complains, add the generated files to `.prettierignore` (the list is in `${CLAUDE_PLUGIN_ROOT}/ONBOARDING.md`, step 7) instead of formatting them: a formatted rule file counts as a local edit.
 10. **Commit and open a PR** (or, for a local-only repo, leave the branch for review).
 11. **Draft the registry description** now, before the handoff: one line from the repo's GitHub description (`gh repo view --json description`) or its README. Ask the user to confirm or edit it. For a client project, describe it under the alias only: never the client's name or anything that identifies the client.
 12. **End with the registry handoff.** This is always the last thing you print, after the PR link and anything else, even when an earlier step was skipped or still waits on the user: onboarding happens once per repo, so a handoff buried mid-reply gets forgotten. Print:
