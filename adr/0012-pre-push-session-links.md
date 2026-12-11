@@ -1,7 +1,7 @@
 # ADR-0012: Pre-push hook for session links
 
 - Status: Accepted
-- Date: 2026-12-09
+- Date: 2026-12-09 (amended 2026-12-11: notes on cloud clones and on testing the hook)
 - Tier: core (rule `core.no-claude-links` gains a local check; `core.no-local-edits` lists `.githooks/` as generated)
 - Semver impact: minor (new template files and a Copier task; nothing new can fail CI)
 
@@ -41,13 +41,13 @@ Option 2.
 
 Each check covers a different moment, so they overlap less than it seems.
 
-| Check | Covers | When | Effect |
-|---|---|---|---|
-| Rule `core.no-claude-links` | Everything an agent writes | While writing | Prevents, if followed |
-| Pre-push hook (this ADR) | Commit messages and added lines | Before the commits leave the machine | Prevents, where turned on; `--no-verify` skips it |
-| Agent read-back | Pull request title and description | Right after posting | Fixes the text; the edit history keeps the old revision |
-| `no-session-links` guard (CI) | Pull request title, description and commit messages | After they are public | Detects only (warn-only) |
-| Owner review and edit history cleanup | Description and reported comments, with their history | Before merge | Cleans up by hand |
+| Check                                 | Covers                                                | When                                 | Effect                                                  |
+| ------------------------------------- | ----------------------------------------------------- | ------------------------------------ | ------------------------------------------------------- |
+| Rule `core.no-claude-links`           | Everything an agent writes                            | While writing                        | Prevents, if followed                                   |
+| Pre-push hook (this ADR)              | Commit messages and added lines                       | Before the commits leave the machine | Prevents, where turned on; `--no-verify` skips it       |
+| Agent read-back                       | Pull request title and description                    | Right after posting                  | Fixes the text; the edit history keeps the old revision |
+| `no-session-links` guard (CI)         | Pull request title, description and commit messages   | After they are public                | Detects only (warn-only)                                |
+| Owner review and edit history cleanup | Description and reported comments, with their history | Before merge                         | Cleans up by hand                                       |
 
 The hook is the only layer that acts before anything is public, and only for commits: a pull request description is posted through the API, so no git hook sees it. CI also scans commits; that overlap is deliberate, because CI still catches pushes from clones without the hook, such as cloud sessions.
 
@@ -58,3 +58,9 @@ The hook is the only layer that acts before anything is public, and only for com
 - The hook is soft. `--no-verify` skips it, and a clone without the setting runs nothing. It also scans file content, which the rule does not cover, so a file that must hold a `claude.ai` link needs `--no-verify` for that push.
 - If a clone's remote-tracking refs are stale, the hook scans more commits than the push sends. That costs time, not correctness. A repository's first push scans its whole history, including old session trailers that ADR-0008 left in place.
 - Revisit when cloud environments can run repository hooks by default, or if `--no-verify` shows up in the hit records (ADR-0008, point 4).
+
+## Notes
+
+- **Cloud setup verified (2026-12-10).** A cloud environment whose setup script runs `git config core.hooksPath .githooks` in clones that have `.githooks/` gets the hook, and a test hit stopped as designed: exit status 1 and a clear message.
+- **Test the hook by running it directly, never by pushing.** Run `.githooks/pre-push origin <url>` with the ref lines git would send on standard input (`<local ref> <local sha> <remote ref> <remote sha>`), on a throwaway branch, and delete the test commit afterwards. A test push that the hook misses, for example in a clone where it is not turned on, publishes the marker for good (see Context).
+- **A test marker for an id needs at least 16 characters after the prefix** (`session_`, `chan_` or `cmsg_`), as the guard's pattern requires. A shorter one does not match, so the hook lets it through and the test wrongly looks like a bug.

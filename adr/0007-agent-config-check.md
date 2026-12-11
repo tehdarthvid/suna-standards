@@ -1,6 +1,6 @@
 # ADR-0007: Check the rules on agent config in CI
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-07
 - Tier: core (AI-assisted projects)
 - Semver impact: minor (new check, warn only); a later major release makes it fail
