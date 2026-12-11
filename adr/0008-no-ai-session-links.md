@@ -1,6 +1,6 @@
 # ADR-0008: No AI session links in repository history
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-08 (amended 2026-12-09: edit history cleanup; footer link counted, then allowed the same day; a pre-push hook added by ADR-0012)
 - Tier: core (rule `core.no-claude-links`); the guard workflow ships only to projects with GitHub CI
 - Semver impact: minor (new core rule, new template workflow and action; the guard warns, it is not a required check)
@@ -45,6 +45,7 @@ Option 2.
   - before merging, the reviewer opens the "edited" history of the description and of each reported comment and deletes every revision that holds a link or id ("Delete revision from history" in the web UI).
 
   GitHub has no API to delete a revision, and a fine-grained token cannot even read the edit history (the GraphQL `userContentEdits` field returns FORBIDDEN, observed 2026-12-09), so agents can neither do this step nor verify it. It rests on the agent's report and the reviewer.
+
 - **Pattern**, defined once in `scripts/session_links.py` and deliberately narrow: any `claude.ai` URL with a scheme, which covers chat, session, project and share links, except the bare `https://claude.ai/code` footer link (an optional trailing slash and trailing punctuation are allowed, any further path, query or fragment is not), while prose that names the host or a path does not match; a session trailer; and the platform's session, project and thread id prefixes followed by a long run of id characters, so prose that names a prefix does not match.
 - **Same script for read-back**: `gh pr view --json title,body,commits | python3 scripts/session_links.py -` (from a checkout of this repository or the plugin root).
 - **Migration for projects that already have a guard**: the template's workflow uses the same file name, the same triggers and the same warn-only behavior as the hand-written guard in those projects. Onboarding lets Copier replace the project's file; from then on it is a generated file under `core.no-local-edits`, and the project's own copy of the rule in `CLAUDE.md` is removed as a duplicate (onboarding step 6).
