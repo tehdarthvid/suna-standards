@@ -10,12 +10,12 @@ The single source of truth for practices shared across my personal projects (the
 
 The main goal is one set of standards across all my projects, kept in step by releases instead of copying. What else a project gets depends on its setup. Each level below adds to the ones above it.
 
-| Level | Adds | Main limit |
-|---|---|---|
-| **Every project** | Shared rules and files, and a way upstream | Nothing checks the rules yet |
-| **+ GitHub CI** | A check that detects drift on every pull request and push | Detects; blocks a merge only where a ruleset requires it |
-| **+ Claude Code, any session** | Rules load into every session | Cloud sessions skip repo permission rules |
-| **+ local Claude Code** | Deny rules on agent config, and skills | Deny rules do not cover Bash |
+| Level                          | Adds                                                      | Main limit                                               |
+| ------------------------------ | --------------------------------------------------------- | -------------------------------------------------------- |
+| **Every project**              | Shared rules and files, and a way upstream                | Nothing checks the rules yet                             |
+| **+ GitHub CI**                | A check that detects drift on every pull request and push | Detects; blocks a merge only where a ruleset requires it |
+| **+ Claude Code, any session** | Rules load into every session                             | Cloud sessions skip repo permission rules                |
+| **+ local Claude Code**        | Deny rules on agent config, and skills                    | Deny rules do not cover Bash                             |
 
 ### Every project
 
@@ -79,13 +79,13 @@ This repo is one half of a pair. The other half is the private repo `suna-bboard
 
 The split: anything safe to publish (the method) lives here. Anything that names or describes a specific project, client, machine or weakness lives in bboard.
 
-| bboard holds | Why not here |
-|---|---|
-| **Project registry** ([format](docs/registry.md)) | It lists private and client projects |
-| **Proposals inbox** | Drafts carry private context until scrubbed |
-| **Campaign rollups and sensitive records** | A list of what is weak maps weak points |
-| **Initiative plans and ops notes** | Steps outside any repo, and machine setup |
-| **Current status and decision log** | Working state [1] |
+| bboard holds                                      | Why not here                                |
+| ------------------------------------------------- | ------------------------------------------- |
+| **Project registry** ([format](docs/registry.md)) | It lists private and client projects        |
+| **Proposals inbox**                               | Drafts carry private context until scrubbed |
+| **Campaign rollups and sensitive records**        | A list of what is weak maps weak points     |
+| **Initiative plans and ops notes**                | Steps outside any repo, and machine setup   |
+| **Current status and decision log**               | Working state [1]                           |
 
 1. The ADRs here decide the standard; bboard's log decides how it is run.
 
@@ -150,17 +150,17 @@ The Obsidian vault is optional in this flow: it records the reasoning behind a c
 
 ## What lives here
 
-| Path | What | Tool-agnostic? |
-|---|---|---|
-| `adr/` | Decisions, one file each, numbered | Yes |
-| `CHANGELOG.md`, `VERSION` | What changed in each release; the version is the tag | Yes |
-| `template/.standards/rules/` | **The shared rules themselves**, one file per tier, plus a generated index (`README.md`). Copier writes them into every project | Yes |
-| `copier.yml`, `template/` | Copier template: rules, `.standards/` skeleton, CI caller, pre-push hook, `SECURITY.md`, `CONTRIBUTING.md`, PR template, `CLAUDE.md` skeleton (AI-assisted projects only) | Yes |
-| `scripts/` | The check logic. Skills, CI and the pre-push hook are thin wrappers that call it | Yes |
-| `schemas/`, `docs/` | Formats other repos depend on: the [bboard](#the-private-half-bboard) registry entry ([docs/registry.md](docs/registry.md)) | Yes |
-| `.github/actions/` | Composite actions that run `scripts/` at the pinned tag: `standards-check`, `no-session-links` | GitHub-specific |
-| `.claude-plugin/`, `skills/` | Claude Code marketplace and plugin. The repo root is the plugin, so skills can call `scripts/` and read `template/` via `${CLAUDE_PLUGIN_ROOT}` | No (packaging only) |
-| `AGENTS.md`, `CLAUDE.md` | How to work on **this** repo (not the shared rules) | Yes / No |
+| Path                         | What                                                                                                                                                                      | Tool-agnostic?      |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| `adr/`                       | Decisions, one file each, numbered                                                                                                                                        | Yes                 |
+| `CHANGELOG.md`, `VERSION`    | What changed in each release; the version is the tag                                                                                                                      | Yes                 |
+| `template/.standards/rules/` | **The shared rules themselves**, one file per tier, plus a generated index (`README.md`). Copier writes them into every project                                           | Yes                 |
+| `copier.yml`, `template/`    | Copier template: rules, `.standards/` skeleton, CI caller, pre-push hook, `SECURITY.md`, `CONTRIBUTING.md`, PR template, `CLAUDE.md` skeleton (AI-assisted projects only) | Yes                 |
+| `scripts/`                   | The check logic. Skills, CI and the pre-push hook are thin wrappers that call it                                                                                          | Yes                 |
+| `schemas/`, `docs/`          | Formats other repos depend on: the [bboard](#the-private-half-bboard) registry entry ([docs/registry.md](docs/registry.md))                                               | Yes                 |
+| `.github/actions/`           | Composite actions that run `scripts/` at the pinned tag: `standards-check`, `no-session-links`                                                                            | GitHub-specific     |
+| `.claude-plugin/`, `skills/` | Claude Code marketplace and plugin. The repo root is the plugin, so skills can call `scripts/` and read `template/` via `${CLAUDE_PLUGIN_ROOT}`                           | No (packaging only) |
+| `AGENTS.md`, `CLAUDE.md`     | How to work on **this** repo (not the shared rules)                                                                                                                       | Yes / No            |
 
 Claude Code plugins cannot ship always-loaded rules (they carry skills, agents, hooks and MCP servers), so the rules travel through Copier as plain files. This is also what makes them reach cloud sessions; see [ADR-0002](adr/0002-distribution-and-channels.md).
 
@@ -176,11 +176,11 @@ Trade-off: Claude Code's path-scoped rules (`paths:` frontmatter) only work in `
 
 ### Skills (plugin)
 
-| Skill | Runs in | Does |
-|---|---|---|
-| `/standards:onboard` | a project | Runs `copier copy`, fills `.standards/manifest.yaml`, prints the registry entry to add to [bboard](#the-private-half-bboard) ([format](docs/registry.md)) |
-| `/standards:propose-standard` | a project | Drafts the change and an ADR stub, states the tier; opens the PR here or files it in [bboard](#the-private-half-bboard), by visibility |
-| `/standards:align` | a project or [bboard](#the-private-half-bboard) | Runs the check, explains drift, expired waivers and stale assessments, offers `copier update` |
+| Skill                         | Runs in                                         | Does                                                                                                                                                      |
+| ----------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/standards:onboard`          | a project                                       | Runs `copier copy`, fills `.standards/manifest.yaml`, prints the registry entry to add to [bboard](#the-private-half-bboard) ([format](docs/registry.md)) |
+| `/standards:propose-standard` | a project                                       | Drafts the change and an ADR stub, states the tier; opens the PR here or files it in [bboard](#the-private-half-bboard), by visibility                    |
+| `/standards:align`            | a project or [bboard](#the-private-half-bboard) | Runs the check, explains drift, expired waivers and stale assessments, offers `copier update`                                                             |
 
 More skills are planned; see [Not built](#not-built).
 
@@ -202,14 +202,14 @@ A project that cannot comply records it in `.standards/waivers.yaml`: rule id, r
 
 For questions like "where does every project stand on X?" (first example: post-quantum cryptography readiness). Most of this is not built yet ([Not built](#not-built)). Each campaign has:
 
-- a **mode**: *discovery* (learn the current state) or *migration* (track adoption of a decided standard)
-- a **sensitivity**: *normal* or *sensitive*
+- a **mode**: _discovery_ (learn the current state) or _migration_ (track adoption of a decided standard)
+- a **sensitivity**: _normal_ or _sensitive_
 
-| Where | Holds |
-|---|---|
-| This repo (public) | The method: policy and tier, the deterministic check in CI, the `/assess` skill, the record template |
-| Each project | Results of **normal** campaigns, `.standards/assessments/<topic>.yaml`: applies? and why, status, plan, next review date |
-| Bboard repo (private) | The rollup across all projects, and **every** record of **sensitive** campaigns |
+| Where                 | Holds                                                                                                                    |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| This repo (public)    | The method: policy and tier, the deterministic check in CI, the `/assess` skill, the record template                     |
+| Each project          | Results of **normal** campaigns, `.standards/assessments/<topic>.yaml`: applies? and why, status, plan, next review date |
+| Bboard repo (private) | The rollup across all projects, and **every** record of **sensitive** campaigns                                          |
 
 **Sensitive campaigns** (security posture: PQC, agent credentials) never write records into a project, because some projects are public. Records describe secrets; they never contain them.
 
@@ -231,10 +231,10 @@ Steps outside any repo (a secrets manager, scoped tokens) live in the initiative
 
 ## Channels
 
-| Channel | Marketplace ref | Who | How |
-|---|---|---|---|
-| **stable** | `stable` branch, fast-forwarded to each release tag | every project | `extraKnownMarketplaces` with `"ref": "stable"`, `autoUpdate: true` |
-| **canary** | working tree of `main` | the canary session only | `claude --plugin-dir <standards checkout>` |
+| Channel    | Marketplace ref                                     | Who                     | How                                                                 |
+| ---------- | --------------------------------------------------- | ----------------------- | ------------------------------------------------------------------- |
+| **stable** | `stable` branch, fast-forwarded to each release tag | every project           | `extraKnownMarketplaces` with `"ref": "stable"`, `autoUpdate: true` |
+| **canary** | working tree of `main`                              | the canary session only | `claude --plugin-dir <standards checkout>`                          |
 
 Why not a second marketplace for canary: Claude Code registers one marketplace per name per user, and every project runs on the same machines. A session-only `--plugin-dir` load is the canary instead. Merging to `main` therefore ships nothing; only a release moves `stable`.
 
@@ -242,13 +242,13 @@ Rules and CI need no channel: projects move only when a `copier update` PR is me
 
 ## Where each piece reaches
 
-| Surface | Rules | CI check | Skills | Agent-config deny rules |
-|---|---|---|---|---|
-| **Local Claude Code** | Yes | n/a | Yes [1] | Partly [2] |
-| **Cloud sessions** (web, mobile, scheduled) | Yes [3] | n/a | No [4] | No [5] |
-| **claude.ai project threads** | Yes [3] | n/a | No [4] | n/a |
-| **GitHub Actions** | n/a | Yes | n/a | n/a |
-| **Local-only repos** | Yes | No [6] | Yes [1] | Partly [2] |
+| Surface                                     | Rules   | CI check | Skills  | Agent-config deny rules |
+| ------------------------------------------- | ------- | -------- | ------- | ----------------------- |
+| **Local Claude Code**                       | Yes     | n/a      | Yes [1] | Partly [2]              |
+| **Cloud sessions** (web, mobile, scheduled) | Yes [3] | n/a      | No [4]  | No [5]                  |
+| **claude.ai project threads**               | Yes [3] | n/a      | No [4]  | n/a                     |
+| **GitHub Actions**                          | n/a     | Yes      | n/a     | n/a                     |
+| **Local-only repos**                        | Yes     | No [6]   | Yes [1] | Partly [2]              |
 
 1. After folder trust and `claude plugin install standards@suna --scope project`.
 2. Enforced for the Edit and Write tools, not for Bash.
@@ -263,13 +263,13 @@ Repos for a class of projects share a prefix: `suna-` for personal projects (`su
 
 ## The repos
 
-| Repo | Visibility | Role |
-|---|---|---|
-| `suna-standards` | Public | This repo: rules, method, checks, templates, plugin (marketplace `suna`, plugin `standards`) |
-| `suna-bboard` | Private | The private half; see [bboard](#the-private-half-bboard) |
-| Obsidian vault | Private | Thinking and reasoning; also a consumer and the first canary |
-| Projects | Mixed | Consumers. Each describes itself in `.standards/manifest.yaml` |
-| `~/.claude/` (dotfiles) | Private | Personal defaults on each machine. Does **not** reach cloud sessions |
+| Repo                    | Visibility | Role                                                                                         |
+| ----------------------- | ---------- | -------------------------------------------------------------------------------------------- |
+| `suna-standards`        | Public     | This repo: rules, method, checks, templates, plugin (marketplace `suna`, plugin `standards`) |
+| `suna-bboard`           | Private    | The private half; see [bboard](#the-private-half-bboard)                                     |
+| Obsidian vault          | Private    | Thinking and reasoning; also a consumer and the first canary                                 |
+| Projects                | Mixed      | Consumers. Each describes itself in `.standards/manifest.yaml`                               |
+| `~/.claude/` (dotfiles) | Private    | Personal defaults on each machine. Does **not** reach cloud sessions                         |
 
 Local-only repos (no GitHub remote) are onboarded and checked from local sessions; cloud sessions cannot reach them. Back them up to a private remote that does **not** run on the infrastructure they manage.
 
@@ -303,12 +303,12 @@ Everything else detects or guides, and a session can get past it:
 
 ADR-0003 is the floor; this table lists what each kind of repo adds on top.
 
-| Repo | Merge | Protection | Release | Agent config (local sessions) |
-|---|---|---|---|---|
-| `suna-standards` | AI, after my approval [1] | Ruleset: PR only, CI green, no force push | Only me [2] | Denied |
-| bboard | AI, after my go-ahead | Habit [3] | n/a | Denied |
-| Client repos | Me, by default [4] | Client's rules | Client's rules | Ask per change by default |
-| Everything else | Per repo, plus my go-ahead [5] | Rulesets where GitHub allows | Per repo, plus my go-ahead [5] | Denied in `suna-` repos, otherwise ask |
+| Repo             | Merge                          | Protection                                | Release                        | Agent config (local sessions)          |
+| ---------------- | ------------------------------ | ----------------------------------------- | ------------------------------ | -------------------------------------- |
+| `suna-standards` | AI, after my approval [1]      | Ruleset: PR only, CI green, no force push | Only me [2]                    | Denied                                 |
+| bboard           | AI, after my go-ahead          | Habit [3]                                 | n/a                            | Denied                                 |
+| Client repos     | Me, by default [4]             | Client's rules                            | Client's rules                 | Ask per change by default              |
+| Everything else  | Per repo, plus my go-ahead [5] | Rulesets where GitHub allows              | Per repo, plus my go-ahead [5] | Denied in `suna-` repos, otherwise ask |
 
 1. After I accept the `ask` permission prompt for that merge, or I merge. Squash only.
 2. Signed tag; `stable` moves only by the release workflow.
