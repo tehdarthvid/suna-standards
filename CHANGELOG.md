@@ -2,7 +2,7 @@
 
 All notable changes are listed here. Versions follow semver as defined in `README.md` ("Releasing").
 
-## Unreleased
+## 0.7.0 (2026-12-11)
 
 ### Changed
 - The generated `standards` workflow runs on pushes to every branch, not only `main`, next to pull requests and the weekly run (ADR-0013). A repo whose default branch has another name, or that pushes straight to it, gets those pushes checked. Tag pushes do not run it. A push to a pull request's branch runs the check once per event; no skipped job stands in for a failed one. The release notice fires on these runs too (ADR-0011, amended). A new Copier question, `skip_branches` (empty by default), lists deploy or release branches that strip files the check needs; the workflow then uses `branches-ignore` for them. The list is also kept in the manifest, where audits see it, and a new standards check `skip-branches` fails when it covers the default branch. Nothing checks direct pushes to a listed branch, so list only branches built from a checked branch; ADR-0013 sets out the risks. `/standards:onboard` asks about such branches and explains the risk.
