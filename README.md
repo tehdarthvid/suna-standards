@@ -10,12 +10,12 @@ The single source of truth for practices shared across my personal projects (the
 
 The main goal is one set of standards across all my projects, kept in step by releases instead of copying. What else a project gets depends on its setup. Each level below adds to the ones above it.
 
-| Level                          | Adds                                                      | Main limit                                               |
-| ------------------------------ | --------------------------------------------------------- | -------------------------------------------------------- |
-| **Every project**              | Shared rules and files, and a way upstream                | Nothing checks the rules yet                             |
-| **+ GitHub CI**                | A check that detects drift on every pull request and push | Detects; blocks a merge only where a ruleset requires it |
-| **+ Claude Code, any session** | Rules load into every session                             | Cloud sessions skip repo permission rules                |
-| **+ local Claude Code**        | Deny rules on agent config, and skills                    | Deny rules do not cover Bash                             |
+| Level                          | Adds                                                        | Main limit                                               |
+| ------------------------------ | ----------------------------------------------------------- | -------------------------------------------------------- |
+| **Every project**              | Shared rules and files, a pre-push hook, and a way upstream | Only the hook checks anything, where it is turned on     |
+| **+ GitHub CI**                | Checks that detect drift and session links on GitHub        | Detects; blocks a merge only where a ruleset requires it |
+| **+ Claude Code, any session** | Rules load into every session                               | Cloud sessions skip repo permission rules                |
+| **+ local Claude Code**        | Deny rules on agent config, and skills                      | Deny rules do not cover Bash                             |
 
 ### Every project
 
@@ -23,16 +23,19 @@ For people, any agent and any host.
 
 - **Shared rules** as plain files in `.standards/rules/`, at the same version everywhere, moved by a `copier update` pull request.
 - **Shared repo files:** `SECURITY.md`, `CONTRIBUTING.md`, the PR template.
-- **A pre-push hook** in `.githooks/` that stops a push whose commits hold an AI session link or id. Copier turns it on where it runs; other clones need `git config core.hooksPath .githooks` once, and `--no-verify` skips it ([ADR-0012](adr/0012-pre-push-session-links.md)).
+- **A pre-push hook** in `.githooks/`, the only check that runs on the machine doing the push, before anything is public. On each `git push`, by a person or an agent, it scans every commit being pushed, messages and added lines, and stops the push if one holds an AI session link or id. It catches what a look at the last commit misses: a link added in one commit and removed in the next still goes up, and GitHub keeps both. Copier turns it on in the clone where it runs; any other clone needs `git config core.hooksPath .githooks` once, a cloud session gets it only from its environment's setup script, and `--no-verify` skips it ([ADR-0012](adr/0012-pre-push-session-links.md)).
 - **A way upstream:** a learning in one project becomes a proposal here, then a release for all.
 - **Waivers:** a rule a project cannot follow is recorded with a reason and an expiry instead of being ignored.
 - **A manifest** that describes the project (visibility, stacks, AI use).
-- **Limit:** nothing checks the rules at this level. People and agents follow them by choice, and nothing stops a change that breaks one.
+- **Limit:** apart from the hook, nothing checks the rules at this level. People and agents follow them by choice, and nothing stops a change that breaks one.
 
 ### + GitHub CI
 
-- **Detection:** the `standards-check` action runs on every pull request, wherever it came from (a local session, a cloud session, a person), on every push to any branch except those the project lists in `skip_branches` (see [ONBOARDING.md](ONBOARDING.md), step 2), and weekly. So a repo that pushes straight to its default branch is checked too, whatever that branch is called ([ADR-0013](adr/0013-onboarding-gaps.md)). GitHub turns the weekly run off in a public repo after 60 days without activity.
+Two workflows run on GitHub's runners, never on your machine, so they also cover pushes from clones without the hook.
+
+- **Drift check:** the `standards` workflow runs the `standards-check` action on every pull request, wherever it came from (a local session, a cloud session, a person), on every push to any branch except those the project lists in `skip_branches` (see [ONBOARDING.md](ONBOARDING.md), step 2), and weekly. So a repo that pushes straight to its default branch is checked too, whatever that branch is called ([ADR-0013](adr/0013-onboarding-gaps.md)). GitHub turns the weekly run off in a public repo after 60 days without activity.
 - Local edits to shared files, a missing rules import and expired waivers fail it.
+- **Session links guard:** the `no-session-links` workflow runs on each pull request when it is opened, edited or gets new commits, and scans its title, description and commit messages for AI session links and ids. It does not run on direct pushes, which only the hook covers. A hit fails the run, but it is not a required check ([Security](#security)).
 - It warns, without failing, when a newer standards release exists than the one the project is pinned to, each time the check runs ([ADR-0011](adr/0011-release-notice.md)).
 - **Limit:** the check detects; it does not stop anything. A failed check blocks a merge only where a ruleset makes it required, and an admin, including an agent token acting as the owner, can bypass that. A direct push is checked after it has landed.
 - **Limit:** private repos on GitHub Free cannot use rulesets, so there a failing check never blocks the merge, and "pull requests only" is a habit.
@@ -231,13 +234,13 @@ Rules and CI need no channel: projects move only when a `copier update` PR is me
 
 ## Where each piece reaches
 
-| Surface                                     | Rules   | CI check | Skills  | Agent-config deny rules |
-| ------------------------------------------- | ------- | -------- | ------- | ----------------------- |
-| **Local Claude Code**                       | Yes     | n/a      | Yes [1] | Partly [2]              |
-| **Cloud sessions** (web, mobile, scheduled) | Yes [3] | n/a      | No [4]  | No [5]                  |
-| **claude.ai project threads**               | Yes [3] | n/a      | No [4]  | n/a                     |
-| **GitHub Actions**                          | n/a     | Yes      | n/a     | n/a                     |
-| **Local-only repos**                        | Yes     | No [6]   | Yes [1] | Partly [2]              |
+| Surface                                     | Rules   | Pre-push hook    | CI checks | Skills  | Agent-config deny rules |
+| ------------------------------------------- | ------- | ---------------- | --------- | ------- | ----------------------- |
+| **Local Claude Code**                       | Yes     | Yes [7]          | n/a       | Yes [1] | Partly [2]              |
+| **Cloud sessions** (web, mobile, scheduled) | Yes [3] | Setup script [8] | n/a       | No [4]  | No [5]                  |
+| **claude.ai project threads**               | Yes [3] | Setup script [8] | n/a       | No [4]  | n/a                     |
+| **GitHub Actions**                          | n/a     | n/a              | Yes       | n/a     | n/a                     |
+| **Local-only repos**                        | Yes     | Yes [7]          | No [6]    | Yes [1] | Partly [2]              |
 
 1. After folder trust and `claude plugin install standards@suna --scope project`.
 2. Enforced for the Edit and Write tools, not for Bash.
@@ -245,6 +248,8 @@ Rules and CI need no channel: projects move only when a `copier update` PR is me
 4. Repo settings and hooks do not reach them. Server-managed settings (Team/Enterprise, Owner role) or skills enabled on claude.ai would; see [Not built](#not-built).
 5. Tested 2026-12-07. Server-managed settings would reach them. Until then, PR review is the only guard there, and the CI check detects after the fact.
 6. No remote CI. Run `/standards:align` locally, or from a desktop scheduled task.
+7. Where turned on: Copier turns it on in the clone it runs in, any other clone needs `git config core.hooksPath .githooks` once. It runs on every push from that clone, by a person or an agent.
+8. Git takes no hook settings from a clone, so a fresh cloud clone runs the hook only if the environment's setup script turns it on ([ADR-0012](adr/0012-pre-push-session-links.md), Notes).
 
 ## Naming
 
@@ -268,7 +273,7 @@ Local-only repos (no GitHub remote) are onboarded and checked from local session
 - `main` and `stable` are protected; every change goes through a PR that I review, including my own proposals. Only the release workflow moves `stable`: it checks the tag's signature against my signing key, then pushes with a deploy key, the only bypass on the `stable` ruleset ([ADR-0005](adr/0005-release-gate.md)). An agent token acts as me and gets my admin bypass, so rulesets alone cannot keep it out.
 - A release review covers the full diff since the last tag, with `.github/`, `scripts/` and plugin code read line by line.
 - The standards check warns when an AI-assisted project's `.claude/settings.json` lacks the template's rules on agent config ([ADR-0007](adr/0007-agent-config-check.md)). It runs in CI, so it also sees pull requests from cloud sessions, where those rules do not apply.
-- No AI session links or ids in commits, pull requests or comments (`core.no-claude-links`, [ADR-0008](adr/0008-no-ai-session-links.md)). [ADR-0012](adr/0012-pre-push-session-links.md) lays out every check on it, what each covers and when. Only the pre-push hook ([Every project](#every-project)) acts before anything is public. The `no-session-links` guard workflow only detects: it warns on each pull request's title, description and commit messages, and is not a required check, because a link enters the code host's edit history the moment the description is saved. My step before merging: open the "edited" history of the description and of any comment an agent reports a link in, and delete each revision that holds one ("Delete revision from history"). GitHub has no API for this and fine-grained tokens cannot read the edit history, so no agent can do or verify it.
+- No AI session links or ids in commits, pull requests or comments (`core.no-claude-links`, [ADR-0008](adr/0008-no-ai-session-links.md)). [ADR-0012](adr/0012-pre-push-session-links.md) lays out every check on it, what each covers and when. Only the pre-push hook ([Every project](#every-project)) acts before anything is public. The `no-session-links` guard workflow ([+ GitHub CI](#-github-ci)) only detects, and is not a required check, because a link enters the code host's edit history the moment the description is saved. My step before merging: open the "edited" history of the description and of any comment an agent reports a link in, and delete each revision that holds one ("Delete revision from history"). GitHub has no API for this and fine-grained tokens cannot read the edit history, so no agent can do or verify it.
 - Plugins update automatically and their hooks run code on my machines, so whatever reaches `stable` is trusted code. The plugin ships no hooks. The template's git hook and its Copier task run code from the release a project is pinned to, moved only by a reviewed `copier update`.
 - Third-party actions are pinned by commit SHA; Dependabot keeps them current here. 2FA and fine-grained tokens on the account.
 - Nothing secret, private, client or project-specific is committed here.
