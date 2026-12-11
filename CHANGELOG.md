@@ -2,6 +2,12 @@
 
 All notable changes are listed here. Versions follow semver as defined in `README.md` ("Releasing").
 
+## Unreleased
+
+### Changed
+- README, wording only: CI checks are described as detecting, not enforcing. A new Security subsection, "What is a hard control", names the only two hard controls (the token boundary and the signed release) and sorts the rest into detects, guards and instructions. ADR-0010's table now lists owner review before merge as best effort, since an agent token has the owner's admin bypass.
+- README: each fact has one home, and other sections point to it (when the check runs, the cloud permission-rules gap, rulesets on private GitHub Free repos, the session links layers). Planned and undecided items (skills in cloud sessions, the scheduled `/standards:align`, the agent-credentials initiative, campaigns, `/reconcile`) are gathered in one "Not built" section.
+
 ## 0.7.0 (2026-12-11)
 
 ### Changed

@@ -33,7 +33,7 @@ When a pull request proposes a rule change, check it against the whole standard 
 
 1. Overlaps or conflicts with existing rules (search rule ids and wording in `template/.standards/rules/`).
 2. Related rules that need the same change.
-3. The right tier, and whether it belongs in a rule at all (a check in `scripts/` enforces; a rule only guides).
+3. The right tier, and whether it belongs in a rule at all (a check in `scripts/` detects; a rule only guides).
 4. Semver impact (see README, "Releasing").
 5. Anything that leaks a private project's context. Remove it.
 

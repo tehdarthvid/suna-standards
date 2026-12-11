@@ -66,7 +66,7 @@ Both paths end the same way: a pull request here, reconciled against the whole s
 | Scrub step, owner confirm step, route by `propose_via`, "if in doubt, path B", path A's owner judgment | Best effort | Skill and AGENTS.md instructions. A session that holds a public-repo token can skip any of them, or open a pull request without the skill at all. |
 | `no-session-links` guard | Best effort, after the fact | Warn-only CI on the title, description and commits, after they are posted (ADR-0008). It lets through only the bare generic `claude.ai/code` footer link, which names no session. |
 | `pre-push` git hook | Best effort, before the fact | Stops a push whose commits hold a session link or id, before they are public. Only in clones where it is turned on, and `--no-verify` skips it (ADR-0012, which also lays out every check on session links). |
-| Owner review before merge | Enforced for the merge, not for exposure | The pull request is public from the moment it is opened. |
+| Owner review before merge | Best effort for the merge, nothing for exposure | The ruleset requires a pull request, but an agent token acts as the owner and has the admin bypass (README, Security), so the merge waits on the owner's go-ahead: a permission prompt in local sessions, instructions elsewhere (ADR-0003). The pull request is public from the moment it is opened. Corrected 2026-12-11; it said enforced. |
 
 So on the direct public route, nothing enforced stands between a session's draft and a public pull request. The confirm step makes that a reviewed step, but it is an instruction, not a wall.
 
