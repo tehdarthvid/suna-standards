@@ -73,7 +73,12 @@ With the plugin installed, `/standards:onboard [<tag>]` runs the same steps.
    }
    ```
 
-   Tell the owner that on each machine they trust the folder once and run `claude plugin install standards@suna --scope project`, and that cloud sessions do not pick this up (README, "Where each piece reaches").
+   Tell the owner that on each machine they trust the folder once and run these two commands, and that cloud sessions do not pick this up (README, "Where each piece reaches"). The first registers the `suna` marketplace in their user settings, so it is needed once per machine, not once per project; without it, the install fails. The second installs the plugin for this project.
+
+   ```sh
+   claude plugin marketplace add tehdarthvid/suna-standards@stable
+   claude plugin install standards@suna --scope project
+   ```
 
 10. **Commit and open a pull request** the way the project usually lands changes (its `AGENTS.md`, `CLAUDE.md` or `CONTRIBUTING.md`); in a local-only repo, leave the branch for review. The rule `core.no-claude-links` applies from this first pull request: no AI session links or ids (`claude.ai` URLs other than the bare `https://claude.ai/code`, or session, project and thread ids) in commit messages, the title, the description or comments. After opening it, read it back (`gh pr view --json title,body,commits | python3 <temp dir>/scripts/session_links.py -`) and fix any hit. If you removed a hit from a description or comment, tell the owner, so they delete that revision from the edit history before merging.
 11. **Hand over the registry entry.** This is always the last thing you print, after the pull request link and anything else, even when an earlier step was skipped or still waits on the owner. Onboarding happens once per repo, so a handoff buried mid-reply gets forgotten.

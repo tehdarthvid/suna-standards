@@ -2,11 +2,11 @@
 
 All notable changes are listed here. Versions follow semver as defined in `README.md` ("Releasing").
 
-## 0.7.1 (2026-12-12)
-
-Docs only. Nothing in the template, the rules, the checks or the CI action changed, so projects need no `copier update` for this release. Their `standards` workflow will show the newer-release notice until they move to it; moving is optional.
+## Unreleased
 
 ### Fixed
+
+- `ONBOARDING.md` step 9, `/standards:onboard` and README "Where each piece reaches": the plugin install steps now start with `claude plugin marketplace add tehdarthvid/suna-standards@stable`, which registers the `suna` marketplace in user settings once per machine. Without it, `claude plugin install standards@suna --scope project` fails on a machine that never added the marketplace.
 
 - The session links guard (rule `core.no-claude-links`, used by the `no-session-links` CI action and the pre-push hook) missed ids under 16 characters after the prefix, such as an id cut short in a pull request description. It now also matches a run of 6 to 15 id characters that mixes a digit and a capital letter, as real ids do. Words after a prefix (`session_id`, `session_token`, `chan_name`) stay unmatched because they are lowercase. ADR-0008's pattern note and ADR-0012's test marker note say so. Projects get the fix in the hook with `copier update` to the next release; the CI action uses it from that release on.
 

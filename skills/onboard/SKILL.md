@@ -49,7 +49,11 @@ The standards repo is `tehdarthvid/suna-standards`. This plugin's files are at `
      "enabledPlugins": { "standards@suna": true }
    }
    ```
-   Tell the user that on each machine they must trust the folder once and run `claude plugin install standards@suna --scope project`, and that cloud sessions do not pick this up (see the standards README, "Where each piece reaches").
+   Tell the user that on each machine they must trust the folder once and run these two commands, and that cloud sessions do not pick this up (see the standards README, "Where each piece reaches"). The first registers the `suna` marketplace in their user settings, so it is needed once per machine, not once per project; without it, the install fails.
+   ```sh
+   claude plugin marketplace add tehdarthvid/suna-standards@stable
+   claude plugin install standards@suna --scope project
+   ```
 9. **Prettier.** If the project uses Prettier (a `.prettierrc*`, a `prettier` key in `package.json`, or a `prettier` dependency), run its check on the generated files. They are clean with Prettier's default settings; if the project's settings differ and the check complains, add the generated files to `.prettierignore` (the list is in `${CLAUDE_PLUGIN_ROOT}/ONBOARDING.md`, step 7) instead of formatting them: a formatted rule file counts as a local edit.
 10. **Commit and open a PR** (or, for a local-only repo, leave the branch for review).
 11. **Draft the registry description** now, before the handoff: one line from the repo's GitHub description (`gh repo view --json description`) or its README. Ask the user to confirm or edit it. For a client project, describe it under the alias only: never the client's name or anything that identifies the client.
