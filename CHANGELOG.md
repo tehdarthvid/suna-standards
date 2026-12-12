@@ -2,7 +2,9 @@
 
 All notable changes are listed here. Versions follow semver as defined in `README.md` ("Releasing").
 
-## Unreleased
+## 0.7.1 (2026-12-12)
+
+Docs only. Nothing in the template, the rules, the checks or the CI action changed, so projects need no `copier update` for this release. Their `standards` workflow will show the newer-release notice until they move to it; moving is optional.
 
 ### Fixed
 
