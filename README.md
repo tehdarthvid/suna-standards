@@ -242,7 +242,7 @@ Rules and CI need no channel: projects move only when a `copier update` PR is me
 | **GitHub Actions**                          | n/a     | n/a              | Yes       | n/a     | n/a                     |
 | **Local-only repos**                        | Yes     | Yes [7]          | No [6]    | Yes [1] | Partly [2]              |
 
-1. After folder trust and `claude plugin install standards@suna --scope project`.
+1. After folder trust, `claude plugin marketplace add tehdarthvid/suna-standards@stable` (once per machine; it writes to user settings) and `claude plugin install standards@suna --scope project`.
 2. Enforced for the Edit and Write tools, not for Bash.
 3. Read from the committed files in `.standards/rules/`.
 4. Repo settings and hooks do not reach them. Server-managed settings (Team/Enterprise, Owner role) or skills enabled on claude.ai would; see [Not built](#not-built).
