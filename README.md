@@ -4,7 +4,7 @@ The single source of truth for practices shared across my personal projects (the
 
 **Rules** here are written practices for everyone who changes a project, people and AI agents alike. Claude Code loads them into every session automatically; people and other agents find them through `CONTRIBUTING.md` ([How the rules load](#how-the-rules-load)). **Checks** are scripts that detect breaks of some of the rules in CI, on every pull request, whoever wrote it. A check detects; it does not stop a change ([What is a hard control](#what-is-a-hard-control)).
 
-> Status: version 0.7.0. See `CHANGELOG.md`.
+> Status: version 0.7.1. See `CHANGELOG.md`.
 
 ## What onboarding gives a project
 
