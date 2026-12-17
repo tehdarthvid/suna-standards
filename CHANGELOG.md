@@ -4,8 +4,24 @@ All notable changes are listed here. Versions follow semver as defined in `READM
 
 ## Unreleased
 
+## 0.7.2 (2026-12-17)
+
+Docs and bug fixes. Nothing new can fail a project's CI. The one change in generated files is the session links fix below: projects get it in the pre-push hook with `copier update` to this release.
+
+### Added
+
+- `docs/adopting.md`, "Adopt without onboarding": two lighter routes next to full onboarding, for early-stage projects and for anyone else who wants to use the standards. Read only (nothing installed) and semi-onboarded (rules at a pinned version and the pre-push hook, no CI, plugin or registry entry), how to move up from one to the next, and what to know when these are not your standards (MIT license, prefer a fork).
+- README, docs only: Security names the risk of instruction files above the repos. Claude Code loads every `CLAUDE.md`, `CLAUDE.local.md` and `AGENTS.md` in the start folder and the folders above it, whatever the folder trust prompt says, so a stray file there steers every project beneath it unreviewed, and can make Claude skip a project's `AGENTS.md`. The practice (none above the repos but `~/.claude/CLAUDE.md`, unless a project cascades its rules on purpose; checked with `/memory`) is best effort and not enforced. "Not built" lists the check options and why any of them must not break a project whose rules cascade.
+
 ### Fixed
 
+- `ONBOARDING.md` step 6 and `/standards:onboard`: when a project had only an `AGENTS.md`, the `CLAUDE.md` that Copier adds made Claude Code skip it, so the project's own rules silently stopped loading. The step now adds `@AGENTS.md` to the new file, and tells the owner when it also hides an `AGENTS.md` above the repo or in a nested project, since a project may cascade its rules on purpose. Projects already onboarded this way: check that `CLAUDE.md` has the line.
+- `ONBOARDING.md` and `/standards:onboard`, gaps found while onboarding a project:
+  - A file the project already has, such as a pull request template, makes Copier stop with "Interactive session required" in a session without a terminal. The step now says to use `--overwrite` on a committed tree and merge the project's content back.
+  - `.claude/settings.json` is settled in full, permission rules and plugin settings together, before Copier runs. Once the deny rules are in place they block adding the plugin settings in the same session. If the owner declines the rules, `--exclude` keeps Copier from writing them anyway.
+  - The branch name follows the repo's own convention where it has one; `standards/onboard` is the default.
+  - The owner pushes the onboarding branch when the session's token lacks the Workflows permission, because the branch adds workflow files.
+- `ONBOARDING.md` step 5, `/standards:onboard` and README "Where each piece reaches", note 8: cloud sessions run the pre-push hook only in an environment whose setup script turns it on. The Default environment has no setup script, so the hook silently does not run there. The note says how to check.
 - `ONBOARDING.md` step 9, `/standards:onboard` and README "Where each piece reaches": the plugin install steps now start with `claude plugin marketplace add tehdarthvid/suna-standards@stable`, which registers the `suna` marketplace in user settings once per machine. Without it, `claude plugin install standards@suna --scope project` fails on a machine that never added the marketplace.
 
 - The session links guard (rule `core.no-claude-links`, used by the `no-session-links` CI action and the pre-push hook) missed ids under 16 characters after the prefix, such as an id cut short in a pull request description. It now also matches a run of 6 to 15 id characters that mixes a digit and a capital letter, as real ids do. Words after a prefix (`session_id`, `session_token`, `chan_name`) stay unmatched because they are lowercase. ADR-0008's pattern note and ADR-0012's test marker note say so. Projects get the fix in the hook with `copier update` to the next release; the CI action uses it from that release on.

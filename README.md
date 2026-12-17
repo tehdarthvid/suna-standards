@@ -4,7 +4,7 @@ The single source of truth for practices shared across my personal projects (the
 
 **Rules** here are written practices for everyone who changes a project, people and AI agents alike. Claude Code loads them into every session automatically; people and other agents find them through `CONTRIBUTING.md` ([How the rules load](#how-the-rules-load)). **Checks** are scripts that detect breaks of some of the rules in CI, on every pull request, whoever wrote it. A check detects; it does not stop a change ([What is a hard control](#what-is-a-hard-control)).
 
-> Status: version 0.7.1. See `CHANGELOG.md`.
+> Status: version 0.7.2. See `CHANGELOG.md`.
 
 ## What onboarding gives a project
 
@@ -55,12 +55,15 @@ Local or cloud.
 - With the plugin installed, skills: `/standards:align` explains drift and offers the update, `/standards:propose-standard` drafts a change upstream, `/standards:onboard` sets up a new project.
 - **Limit:** deny rules do not cover Bash. They are guards, not walls (ADR-0003).
 - **Limit:** skills do not reach cloud sessions yet ([Not built](#not-built)).
+- **Limit:** instruction files in folders above the repo load into every session started beneath them, unreviewed ([Security](#security), ancestor instruction files).
 
 Onboarding does not set up credentials. Scoped agent tokens and signing keys are set up per machine, outside any repo, so the safety they give comes from that setup, not from the standard.
 
 ## Onboarding a project
 
 The steps live in one place, [ONBOARDING.md](ONBOARDING.md), written so an agent session can follow them on its own, with or without the plugin. To onboard a repo, tell a session there: "Read `https://raw.githubusercontent.com/tehdarthvid/suna-standards/vX.Y.Z/ONBOARDING.md` and onboard this repo." With the plugin, `/standards:onboard [vX.Y.Z]` runs the same steps.
+
+Not every repo needs all of it. [docs/adopting.md](docs/adopting.md) covers the lighter routes, reading the rules only or taking the files without CI, for early-stage projects and for anyone else who wants to use these standards.
 
 The rest of this README is the detail: how a change travels, what lives where, and how releases work.
 
@@ -152,6 +155,7 @@ The Obsidian vault is optional in this flow: it records the reasoning behind a c
 | `.github/actions/`           | Composite actions that run `scripts/` at the pinned tag: `standards-check`, `no-session-links`                                                                            | GitHub-specific     |
 | `.claude-plugin/`, `skills/` | Claude Code marketplace and plugin. The repo root is the plugin, so skills can call `scripts/` and read `template/` via `${CLAUDE_PLUGIN_ROOT}`                           | No (packaging only) |
 | `ONBOARDING.md`              | The onboarding steps, written for an agent session to follow, with or without the plugin                                                                                  | Yes                 |
+| `docs/adopting.md`           | Lighter routes than onboarding: read only, or the files without CI                                                                                                        | Yes                 |
 | `AGENTS.md`, `CLAUDE.md`     | How to work on **this** repo (not the shared rules)                                                                                                                       | Yes / No            |
 
 Claude Code plugins cannot ship always-loaded rules (they carry skills, agents, hooks and MCP servers), so the rules travel through Copier as plain files. This is also what makes them reach cloud sessions; see [ADR-0002](adr/0002-distribution-and-channels.md).
@@ -249,7 +253,7 @@ Rules and CI need no channel: projects move only when a `copier update` PR is me
 5. Tested 2026-12-07. Server-managed settings would reach them. Until then, PR review is the only guard there, and the CI check detects after the fact.
 6. No remote CI. Run `/standards:align` locally, or from a desktop scheduled task.
 7. Where turned on: Copier turns it on in the clone it runs in, any other clone needs `git config core.hooksPath .githooks` once. It runs on every push from that clone, by a person or an agent.
-8. Git takes no hook settings from a clone, so a fresh cloud clone runs the hook only if the environment's setup script turns it on ([ADR-0012](adr/0012-pre-push-session-links.md), Notes).
+8. Git takes no hook settings from a clone, so a fresh cloud clone runs the hook only if the environment's setup script runs `git config core.hooksPath .githooks` in the clone. The Default environment has no setup script, so pick an environment that has one when starting the session, or in the project's settings for project threads; nothing warns you otherwise. To check, run `git config core.hooksPath` in the session: it prints `.githooks` when the hook is on ([ADR-0012](adr/0012-pre-push-session-links.md), Notes).
 
 ## Naming
 
@@ -275,6 +279,7 @@ Local-only repos (no GitHub remote) are onboarded and checked from local session
 - The standards check warns when an AI-assisted project's `.claude/settings.json` lacks the template's rules on agent config ([ADR-0007](adr/0007-agent-config-check.md)). It runs in CI, so it also sees pull requests from cloud sessions, where those rules do not apply.
 - No AI session links or ids in commits, pull requests or comments (`core.no-claude-links`, [ADR-0008](adr/0008-no-ai-session-links.md)). [ADR-0012](adr/0012-pre-push-session-links.md) lays out every check on it, what each covers and when. Only the pre-push hook ([Every project](#every-project)) acts before anything is public. The `no-session-links` guard workflow ([+ GitHub CI](#-github-ci)) only detects, and is not a required check, because a link enters the code host's edit history the moment the description is saved. My step before merging: open the "edited" history of the description and of any comment an agent reports a link in, and delete each revision that holds one ("Delete revision from history"). GitHub has no API for this and fine-grained tokens cannot read the edit history, so no agent can do or verify it.
 - Plugins update automatically and their hooks run code on my machines, so whatever reaches `stable` is trusted code. The plugin ships no hooks. The template's git hook and its Copier task run code from the release a project is pinned to, moved only by a reviewed `copier update`.
+- **Ancestor instruction files (best effort, not enforced).** Claude Code loads every `CLAUDE.md` and `CLAUDE.local.md` in the folder a session starts in and in each folder above it (all but the filesystem root), plus `~/.claude/CLAUDE.md`; where neither is on that path, it reads every `AGENTS.md` on the same path instead ([Claude Code docs, "How CLAUDE.md files load"](https://code.claude.com/docs/en/memory#how-claude-md-files-load)). The folder trust prompt does not gate them: the docs' list of what waits for trust ([What runs before you trust a folder](https://code.claude.com/docs/en/permissions#what-runs-before-you-trust-a-folder)) does not include instruction files. So one stray file above the repos (in the home folder, or the folder that holds the clones) steers every project beneath it, outside any repo and any review. It can also hide a project's rules: by default Claude Code skips `AGENTS.md` when a `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` exists in the start folder or above it, so a project that imports the rules from `AGENTS.md` alone loses them silently. Loading from above is also a feature: a project may lay out its rules to cascade from a parent folder, such as a monorepo root or a folder of related repos. The standard changes nothing about how these files load. My practice, for my own machines: no instruction file above the folder that holds the repos other than the deliberate `~/.claude/CLAUDE.md`, unless a project is laid out to cascade on purpose; to check, run `/memory` in a session started in a repo and look for files outside it. Nothing checks this; [Not built](#not-built) lists the options.
 - Third-party actions are pinned by commit SHA; Dependabot keeps them current here. 2FA and fine-grained tokens on the account.
 - Nothing secret, private, client or project-specific is committed here.
 
@@ -348,6 +353,7 @@ Planned or undecided, and in no release yet. A skill is built the second time it
 - **A scheduled `/standards:align` across all projects,** run from [bboard](#the-private-half-bboard). Scheduled jobs need the agent credentials from the initiative below. Until then, the release notice in CI is the interim drift signal ([ADR-0011](adr/0011-release-notice.md)).
 - **The agent-credentials initiative.** No [initiative](#initiatives) has run yet.
 - **[Campaigns](#campaigns).** None has run; the first is to be PQC readiness. Built so far: the template's `.standards/assessments/` folder and the check's warning on overdue reviews. Not built: the `/assess <topic>` skill and the per-campaign deterministic check.
+- **A check for ancestor instruction files** ([Security](#security)). Undecided; options, none built: (a) a step in `/standards:align` or the standards check that lists `CLAUDE.md`, `CLAUDE.local.md`, `.claude/CLAUDE.md` and `AGENTS.md` files above the repo root and warns (useful only in local runs, since a CI clone has nothing above it); (b) a user-level `InstructionsLoaded` hook, which Claude Code fires for each instruction file it loads, that flags any file from outside the repo and `~/.claude/`; (c) `claudeMdExcludes` in user settings for known paths, which blocks only files already known. (b) and (c) are agent configuration the owner sets by hand, and (b) would be the first hook this standard asks for, so it needs an ADR. Any option that cuts off or changes loading from above breaks a project whose rules cascade on purpose, so it would have to warn rather than block, or let a project name the parent files it expects, and onboarding would have to tell the owner before it applies.
 - **`/reconcile`,** a skill for this repo. Until then AGENTS.md, "Reconciling a proposal", holds the steps.
 
 ## Getting started (rollout order)
