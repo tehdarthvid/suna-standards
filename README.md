@@ -63,7 +63,7 @@ Onboarding does not set up credentials. Scoped agent tokens and signing keys are
 
 The steps live in one place, [ONBOARDING.md](ONBOARDING.md), written so an agent session can follow them on its own, with or without the plugin. To onboard a repo, tell a session there: "Read `https://raw.githubusercontent.com/tehdarthvid/suna-standards/vX.Y.Z/ONBOARDING.md` and onboard this repo." With the plugin, `/standards:onboard [vX.Y.Z]` runs the same steps.
 
-Not every repo needs all of it. [docs/adopting.md](docs/adopting.md) covers the lighter routes, reading the rules only or taking the files without CI, for early-stage projects and for anyone else who wants to use these standards.
+Not every repo should be onboarded. [docs/adopting.md](docs/adopting.md) is the adopt mode: take the rules, or the rules and files, without CI, the plugin or a registry entry. It is for other people's projects and for early-stage ones.
 
 The rest of this README is the detail: how a change travels, what lives where, and how releases work.
 
@@ -155,7 +155,7 @@ The Obsidian vault is optional in this flow: it records the reasoning behind a c
 | `.github/actions/`           | Composite actions that run `scripts/` at the pinned tag: `standards-check`, `no-session-links`                                                                            | GitHub-specific     |
 | `.claude-plugin/`, `skills/` | Claude Code marketplace and plugin. The repo root is the plugin, so skills can call `scripts/` and read `template/` via `${CLAUDE_PLUGIN_ROOT}`                           | No (packaging only) |
 | `ONBOARDING.md`              | The onboarding steps, written for an agent session to follow, with or without the plugin                                                                                  | Yes                 |
-| `docs/adopting.md`           | Lighter routes than onboarding: read only, or the files without CI                                                                                                        | Yes                 |
+| `docs/adopting.md`           | The adopt mode: take the rules or files without onboarding                                                                                                                | Yes                 |
 | `AGENTS.md`, `CLAUDE.md`     | How to work on **this** repo (not the shared rules)                                                                                                                       | Yes / No            |
 
 Claude Code plugins cannot ship always-loaded rules (they carry skills, agents, hooks and MCP servers), so the rules travel through Copier as plain files. This is also what makes them reach cloud sessions; see [ADR-0002](adr/0002-distribution-and-channels.md).

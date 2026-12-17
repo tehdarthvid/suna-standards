@@ -10,7 +10,7 @@ Docs and bug fixes. Nothing new can fail a project's CI. The one change in gener
 
 ### Added
 
-- `docs/adopting.md`, "Adopt without onboarding": two lighter routes next to full onboarding, for early-stage projects and for anyone else who wants to use the standards. Read only (nothing installed) and semi-onboarded (rules at a pinned version and the pre-push hook, no CI, plugin or registry entry), how to move up from one to the next, and what to know when these are not your standards (MIT license, prefer a fork).
+- `docs/adopting.md`, "Adopt without onboarding": an adopt mode next to onboarding, for other people's projects and for early-stage ones. It comes in two depths, the rules only or the rules and files (a pinned version and the pre-push hook), with no CI, plugin or registry entry. Written for an agent session, with the prompt to start one, ground rules, what to know when these are not your standards (MIT license, prefer a fork), and how to move on to onboarding.
 - README, docs only: Security names the risk of instruction files above the repos. Claude Code loads every `CLAUDE.md`, `CLAUDE.local.md` and `AGENTS.md` in the start folder and the folders above it, whatever the folder trust prompt says, so a stray file there steers every project beneath it unreviewed, and can make Claude skip a project's `AGENTS.md`. The practice (none above the repos but `~/.claude/CLAUDE.md`, unless a project cascades its rules on purpose; checked with `/memory`) is best effort and not enforced. "Not built" lists the check options and why any of them must not break a project whose rules cascade.
 
 ### Fixed
